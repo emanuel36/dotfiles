@@ -3,10 +3,11 @@ name: fold-branch
 description: >-
   Rewrite the current git branch's history into clean, logical commits: fold course corrections,
   fixups, review fixes, reverts and mid-branch redesigns into the commits they belong to, so the
-  history reads as if the final decisions were made from the start. Plans first (a before/after
-  map in the terminal for approval), then rewrites with backup, stash, per-commit build/tests and an
-  identical final tree. Use this whenever the user wants to organize, clean up, tidy, squash,
-  fold or reorganize the commits of a branch, rewrite branch history, says the commits got messy
+  history reads as if the final decisions were made from the start. Plans first (a tree map of old
+  and new commits in the terminal for approval), then rewrites with backup, stash, per-commit
+  build/tests and an identical final tree. Use this whenever the user wants to organize, clean
+  up, tidy, squash, fold or reorganize the commits of a branch, rewrite branch history, says the
+  commits got messy
   ("ficou desorganizado", "organiza os commits", "reescreve o histórico", "junta os fixes nos
   commits certos", "tira as correções de curso"), asks whether a branch has too many commits, or
   wants a dry-run plan of how a branch would be folded, including before opening a PR. Not for
@@ -140,7 +141,7 @@ stacked branches, verification and undo. Read it before step 6.
 
 ## 4. Present the plan
 
-Show the plan in the chat as a **flow map** inside one code block; no HTML page, file or browser
+Show the plan in the chat as a **tree map** inside one code block; no HTML page, file or browser
 window. Never draw the map by hand: write the plan as JSON and let the script compute the
 alignment, then paste its output **unchanged** in one code block (the user does not see the
 script's output, so do not summarize or re-space it):
@@ -163,26 +164,30 @@ The plan JSON:
 - `question`: what the user must answer.
 
 The script sizes the map to the chat width (`--width N` overrides) and shortens long subjects
-with `…`. The map has a header (branch, base, count before → after, strategy), old commits on
-the left (`●`), new commits (`◆ N<k>`) on the right, joined by connectors so the user sees where
-each fix went, and `──✕ dropped` for removed commits. Example:
+with `…`. The map is a tree: a header (branch, base, count before → after, strategy), then each new
+commit (`◆ N<k>`) with its detail (`method · what it absorbed · co-author`) in a column shared by
+all groups, and under it the old commits it absorbs (`├─`, `└─`) so the user sees where each fix
+went. When the detail does not fit beside the title it goes on its own line under it. Removed
+commits show as `✕ dropped`. Example:
 
 ```
 feature/VP-589-psvi-reports on develop-k265   9 → 3   hybrid
 
-BEFORE                           AFTER
-● 2253223 Add PSVI message model ──┐
-● b943290 Shared unit conversion ──┴──▶ ◆ N1 Add PSVI message model  fixup · 2 commits
+◆ N1 Add PSVI message model           fixup · 2 commits
+   ├─ 2253223 Add PSVI message model
+   └─ b943290 Shared unit conversion
 
-● 7cea060 Save last CAN odometer ──┐
-● e41d9a2 Fix speed rounding     ──┼──▶ ◆ N2 Consolidate speed and odometer
-● c0f3b18 Review: rename cache   ──┘    fixup · 3 commits · +co-author
+◆ N2 Consolidate speed and odometer   fixup · 3 commits · +co-author
+   ├─ 7cea060 Save last CAN odometer
+   ├─ e41d9a2 Fix speed rounding
+   └─ c0f3b18 Review: rename cache
 
-● a5eaff1 Ignition on a timer    ──┐
-● d8830be Report on change       ──┴──▶ ◆ N3 Send ignitionReport on change  rebuild · redesign
+◆ N3 Send ignitionReport on change    rebuild · redesign
+   ├─ a5eaff1 Ignition on a timer
+   └─ d8830be Report on change
 
-● f19c7d4 Debug log              ──✕ dropped
-● 9b02e66 Revert debug log       ──✕ dropped
+✕ dropped  f19c7d4 Debug log
+✕ dropped  9b02e66 Revert debug log
 
 ⚠ published: force-push needed (you push)
 ⚠ stacked: feature/VP-590-...
