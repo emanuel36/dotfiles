@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jira comment</title>
+<title><!--__TITLE__--></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -29,8 +29,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.jira:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 main { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
 
 .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px;
@@ -39,25 +38,14 @@ main { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
 .key a { color: inherit; }
 h1 { font-size: 26px; line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; margin: 0; }
 .purpose { color: var(--graphite); font-size: 14px; margin: 6px 0 0; }
-.actions { display: flex; gap: 8px; align-items: center; }
-.btn { padding: 7px 14px; border-radius: 7px; border: 1px solid var(--rule); font-size: 14px; }
-.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.status { font-size: 13px; color: var(--accent); min-width: 120px; text-align: right; }
 
-.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.tab { text-align: left; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--rule);
-  min-width: 200px; max-width: 360px; flex: 1; }
-.tab.on { border-color: var(--accent); background: var(--accent-soft); }
-.tab .name { font-weight: 500; }
-.tab .letter { font-family: var(--mono); color: var(--faint); margin-right: 6px; }
-.tab .detail { font-size: 12px; color: var(--graphite); border: 1px solid var(--rule);
-  border-radius: 99px; padding: 0 8px; margin-left: 6px; }
-.tab .why { display: block; font-size: 13px; color: var(--graphite); margin-top: 2px; }
-.tab .edited { font-size: 12px; color: var(--warn); margin-left: 6px; }
-
-.pane h2 { font-size: 13px; font-weight: 500; color: var(--graphite); margin: 0 0 8px;
-  display: flex; justify-content: space-between; }
-
+.variant { margin: 0 0 4px; }
+.letter { font-family: var(--mono); color: var(--faint); margin-right: 6px; }
+.name { font-weight: 500; }
+.detail { font-size: 12px; color: var(--graphite); border: 1px solid var(--rule);
+  border-radius: 99px; padding: 0 8px; margin-left: 8px; }
+.why { font-size: 13px; color: var(--graphite); margin: 0 0 14px; }
+.label { font-size: 13px; font-weight: 500; color: var(--graphite); margin: 0 0 8px; }
 /* Approximates how Jira renders a comment. */
 .jira:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .jira { min-height: 60vh; padding: 16px 18px; border-radius: 8px; border: 1px solid var(--rule);
@@ -86,126 +74,41 @@ h1 { font-size: 26px; line-height: 1.2; font-weight: 500; letter-spacing: -0.01e
 <main>
   <div class="head">
     <div>
-      <p class="key" id="key"></p>
-      <h1 id="title"></h1>
-      <p class="purpose" id="purpose"></p>
-    </div>
-    <div class="actions">
-      <span class="status" id="status" aria-live="polite"></span>
-      <button class="btn" id="reset" type="button">Reset</button>
-      <button class="btn" id="copy" type="button">Copy</button>
-      <button class="btn primary" id="save" type="button">Save .md</button>
+      <p class="key"><!--__KEY__--></p>
+      <h1><!--__HEADING__--></h1>
+      <p class="purpose"><!--__PURPOSE__--></p>
     </div>
   </div>
-  <div class="tabs" id="tabs" role="tablist"></div>
-  <section class="pane">
-    <h2><span>As it will look in Jira · click to edit</span><span id="count"></span></h2>
-    <div class="jira" id="preview" contenteditable="true" spellcheck="true"
-      aria-label="Comment, editable"></div>
-  </section>
+<!--__VARIANTS__-->
 </main>
 <script>
-const DATA = /*__DATA__*/null;
-const $ = (id) => document.getElementById(id);
-const storeKey = (i) => `jira-comment:${DATA.key}:${DATA.generated_at}:${i}`;
-// Edited HTML per variant; null while the variant is untouched.
-const edits = DATA.variants.map((v, i) => {
-  try { return localStorage.getItem(storeKey(i)); } catch { return null; }
-});
-let current = 0;
+// Each variant starts as rendered Markdown; edits are turned back into Markdown on every input
+// so the hidden field always holds what the choice bar sends on Confirm. Without Turndown (the
+// CDN failed) the page still renders but is read-only, so Confirm sends the source unchanged.
+const service = window.TurndownService && new TurndownService({ headingStyle: "atx",
+  bulletListMarker: "*", codeBlockStyle: "fenced", emDelimiter: "_" });
+if (service && window.turndownPluginGfm) service.use(turndownPluginGfm.gfm);
 
 function render(text) {
   if (window.marked) return marked.parse(text, { gfm: true, breaks: false });
-  const pre = document.createElement("div");
-  pre.className = "raw";
-  pre.textContent = text;
-  return pre.outerHTML;
+  const raw = document.createElement("div");
+  raw.className = "raw";
+  raw.textContent = text;
+  return raw.outerHTML;
 }
 
-// An untouched variant keeps its exact markdown; an edited one is converted back from HTML.
-function markdownOf(i) {
-  if (edits[i] === null) return DATA.variants[i].markdown;
-  const service = new TurndownService({ headingStyle: "atx", bulletListMarker: "*",
-    codeBlockStyle: "fenced", emDelimiter: "_" });
-  service.use(turndownPluginGfm.gfm);
-  return service.turndown(edits[i]);
-}
-
-function flash(message) {
-  $("status").textContent = message;
-  clearTimeout(flash.timer);
-  flash.timer = setTimeout(() => { $("status").textContent = ""; }, 2500);
-}
-
-function drawTabs() {
-  $("tabs").innerHTML = "";
-  DATA.variants.forEach((v, i) => {
-    const tab = document.createElement("button");
-    tab.type = "button";
-    tab.role = "tab";
-    tab.className = "tab" + (i === current ? " on" : "");
-    tab.setAttribute("aria-selected", i === current);
-    const edited = edits[i] !== null ? '<span class="edited">edited</span>' : "";
-    const detail = v.detail ? `<span class="detail"></span>` : "";
-    tab.innerHTML = `<span class="letter">${String.fromCharCode(65 + i)}</span>` +
-      `<span class="name"></span>${detail}${edited}<span class="why"></span>`;
-    tab.querySelector(".name").textContent = v.name;
-    if (v.detail) tab.querySelector(".detail").textContent = v.detail;
-    tab.querySelector(".why").textContent = v.why || "";
-    tab.onclick = () => select(i);
-    $("tabs").appendChild(tab);
+for (const section of document.querySelectorAll("[data-variant]")) {
+  const view = section.querySelector(".jira");
+  const field = section.querySelector("textarea[name=markdown]");
+  view.innerHTML = render(field.value);
+  if (!service) {
+    view.contentEditable = "false";
+    continue;
+  }
+  view.addEventListener("input", () => {
+    field.value = service.turndown(view.innerHTML).trimEnd() + "\n";
   });
 }
-
-function count() {
-  const text = $("preview").innerText.trim();
-  $("count").textContent = `${text ? text.split(/\s+/).length : 0} words`;
-}
-
-function select(i) {
-  current = i;
-  $("preview").innerHTML = edits[i] ?? render(DATA.variants[i].markdown);
-  drawTabs();
-  count();
-}
-
-$("preview").addEventListener("input", () => {
-  const first = edits[current] === null;
-  edits[current] = $("preview").innerHTML;
-  try { localStorage.setItem(storeKey(current), edits[current]); } catch {}
-  if (first) drawTabs();
-  count();
-});
-
-$("reset").onclick = () => {
-  edits[current] = null;
-  try { localStorage.removeItem(storeKey(current)); } catch {}
-  select(current);
-  flash("Variant restored");
-};
-
-$("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(markdownOf(current)); flash("Copied"); }
-  catch { flash("Copy failed"); }
-};
-
-$("save").onclick = () => {
-  const blob = new Blob([markdownOf(current).trimEnd() + "\n"], { type: "text/markdown" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = `${DATA.key}-comment.md`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  flash(`Saved variant ${String.fromCharCode(65 + current)}`);
-};
-
-document.title = `${DATA.key} comment`;
-$("key").innerHTML = DATA.url ? `<a></a>` : "";
-if (DATA.url) { $("key").firstChild.href = DATA.url; $("key").firstChild.textContent = DATA.key; }
-else $("key").textContent = DATA.key;
-$("title").textContent = DATA.title || "";
-$("purpose").textContent = DATA.purpose || "";
-select(0);
 </script>
 </body>
 </html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- The preview window served at / by serve.py: one tab per open topic, each showing its
+     preview in an iframe. The server owns the tabs; this page follows /events?shell=1, which
+     also reloads a tab whose preview changed, so the iframes hold no stream of their own.
+     Chrome closes a window from script only while its history has one entry, and iframe
+     navigations add entries, so tabs reload with location.replace. -->
+<meta charset="utf-8">
+<title>Previews</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: #0d1117; color: #e6edf3;
+    font: 14px system-ui, sans-serif; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px 0; background: #1f2328;
+    border-bottom: 1px solid #484f58; }
+  .tab { display: flex; align-items: center; border: 1px solid #484f58; border-bottom: 0;
+    border-radius: 6px 6px 0 0; background: #30363d; }
+  .tab[aria-selected=true] { background: #0d1117; border-color: #1f6feb; }
+  .tab button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
+    padding: 6px 10px; }
+  .tab .x { padding: 6px 8px 6px 0; opacity: .7; }
+  .tab .x:hover { opacity: 1; }
+  .project { opacity: .7; }
+  main { position: relative; flex: 1; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    background: #fff; }
+  .empty { padding: 24px; opacity: .8; }
+  .error { align-self: center; padding: 0 8px; color: #ff7b72; }
+</style>
+<nav><span class="error" hidden></span></nav>
+<main><p class="empty">No preview open.</p></main>
+<script>
+(() => {
+  const strip = document.querySelector('nav');
+  const frames = document.querySelector('main');
+  const empty = document.querySelector('.empty');
+  const error = document.querySelector('.error');
+  let errorTimer;
+  const fail = text => {
+    error.textContent = text;
+    error.hidden = false;
+    clearTimeout(errorTimer);
+    errorTimer = setTimeout(() => { error.hidden = true; }, 4000);
+  };
+  const open = new Map();  // topic -> {tab, frame, since}
+  let selected = null;
+
+  const select = topic => {
+    selected = topic;
+    for (const [t, o] of open) {
+      o.tab.setAttribute('aria-selected', t === topic);
+      o.frame.hidden = t !== topic;
+    }
+    document.title = topic ? `${topic} · Previews` : 'Previews';
+  };
+
+  const add = t => {
+    const tab = document.createElement('div');
+    tab.className = 'tab';
+    const label = document.createElement('button');
+    const name = document.createElement('span');
+    const project = document.createElement('span');
+    project.className = 'project';
+    label.append(name, project);
+    label.onclick = () => select(t.topic);
+    const x = document.createElement('button');
+    x.className = 'x';
+    x.textContent = '×';
+    x.title = 'Close without choosing';
+    x.onclick = () => fetch(`/dismiss/${t.topic}`, {method: 'POST'})
+      .then(r => { if (!r.ok) throw new Error(r.status); })
+      .then(refresh)
+      .catch(e => fail(`Could not close ${t.topic} (${e.message}); try again`));
+    tab.append(label, x);
+    strip.insertBefore(tab, error);
+    const frame = document.createElement('iframe');
+    frame.src = `/${t.topic}.html`;
+    frames.append(frame);
+    return {tab, frame, name, project, since: t.since};
+  };
+
+  // Reloads a tab at the current version without adding a history entry (see the top).
+  const reload = (topic, o) => o.frame.contentWindow.location.replace(`/${topic}.html`);
+
+  const update = async () => {
+    const state = await (await fetch('/state', {cache: 'no-store'})).json();
+    let pick = null;
+    for (const t of state.tabs) {
+      let o = open.get(t.topic);
+      if (!o) {
+        open.set(t.topic, o = add(t));
+        pick = t.topic;
+      } else if (o.since !== t.since) {
+        // Shown again: reload it at its current version and select it.
+        reload(t.topic, o);
+        o.since = t.since;
+        pick = t.topic;
+      }
+      o.name.textContent = t.topic;
+      o.project.textContent = t.project ? ` · ${t.project}` : '';
+    }
+    const kept = new Set(state.tabs.map(t => t.topic));
+    for (const [t, o] of open) {
+      if (kept.has(t)) continue;
+      o.tab.remove();
+      o.frame.remove();
+      open.delete(t);
+    }
+    if (pick) select(pick);
+    else if (!open.has(selected)) select(state.tabs.length ? state.tabs.at(-1).topic : null);
+    empty.hidden = open.size > 0;
+  };
+
+  // Updates run one at a time, so a slow /state never overwrites a newer one.
+  let queue = Promise.resolve();
+  const refresh = () => (queue = queue.then(update).catch(() => {}));
+
+  const events = new EventSource('/events?shell=1');
+  events.onmessage = e => {
+    if (e.data.startsWith('reload ')) {
+      const topic = e.data.slice(7);
+      const o = open.get(topic);
+      if (o) reload(topic, o);
+      return;
+    }
+    // The stream stays open: if Chrome keeps the window, the next tab shows up in it.
+    if (e.data === 'close') window.close();
+    else refresh();
+  };
+})();
+</script>

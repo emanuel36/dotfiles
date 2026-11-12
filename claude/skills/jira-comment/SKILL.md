@@ -12,8 +12,8 @@ description: >-
 # Jira comment
 
 The shape of a comment depends on the ticket and on what the comment is for, so the user picks
-it: three variants open side by side in an editor page, the user edits and saves one, and only
-that saved text is posted.
+it: three variants open in a preview, the user edits the one they want and confirms it, and only
+the confirmed text is posted.
 
 ## 1. Gather
 
@@ -46,7 +46,7 @@ Every variant follows the external writing rules in the user's CLAUDE.md, plus:
 - Status tables close with a legend line, e.g. `**Legend:** ✅ Completed · ⏳ Pending · 🚫 N/A`.
 - Markdown only: headings, bold, lists, tables, code blocks, links. No HTML.
 
-## 3. Open the editor
+## 3. Show the preview
 
 Write the variants as JSON to `/tmp/jira-comment-<KEY>.json`:
 
@@ -64,28 +64,44 @@ Write the variants as JSON to `/tmp/jira-comment-<KEY>.json`:
 ```
 
 ```bash
-python3 <skill-dir>/scripts/render_editor.py /tmp/jira-comment-<KEY>.json /tmp/jira-comment-<KEY>.html
-xdg-open /tmp/jira-comment-<KEY>.html
+python3 <skill-dir>/scripts/render_editor.py /tmp/jira-comment-<KEY>.json
+sh ~/.dotfiles/claude/previews/shot.sh <topic>
 ```
 
-Tell the user the page is open: it shows each variant as Jira will render it, they switch
-variants, edit the text in place, and press **Save** to download `<KEY>-comment.md` to
-`~/Downloads`. Ask them to say when it is
-saved, or to request changes, and regenerate the page when they ask for new variants.
+The first command writes and prints `/tmp/previews/<topic>.html`; `<topic>` is its file name
+without `.html`, `jira-<KEY>-<YYYYmmddHHMMSS>`, new for each comment. Writing it opens
+nothing. Read the PNG from `shot.sh` to check the page: Jira look, no visible Markdown (if it
+prints no PNG, say so in one line and stop). Then run
+`python3 ~/.dotfiles/claude/previews/wait.py <topic>` in the background and end the turn;
+`wait.py` shows the preview in the preview window. The page shows each variant as Jira will
+render it; the user switches variants, edits the text in place, may add notes and presses
+**Confirm**.
 
 ## 4. Post
 
-1. Read the newest `~/Downloads/<KEY>-comment*.md` (the browser appends ` (1)` when the name is
-   taken). Ignore files older than the page.
-2. Ask for approval of the saved text; the page is the preview, so do not repeat it in the chat.
-   Post nothing without an explicit yes.
-3. Post exactly that text with `addOrEditJiraIssueComment` (`contentFormat: markdown`); to update
-   a comment, pass its `commentId`.
-4. Give the user the ticket link, then delete the `/tmp/jira-comment-<KEY>.*` files and the
-   posted draft in `~/Downloads`.
+The output of `wait.py` wakes the session:
+
+- **Confirm with empty notes:** this is the approval. Post exactly `fields.markdown` with
+  `addOrEditJiraIssueComment` (`contentFormat: markdown`); to update a comment, pass its
+  `commentId`. Reply with the ticket link, then delete `/tmp/jira-comment-<KEY>.json` and
+  `/tmp/previews/<topic>.html`.
+- **Confirm with notes:** a new round of the same comment. Write new variants that apply the
+  notes, rewrite the same page with `render_editor.py /tmp/jira-comment-<KEY>.json --topic
+  <topic>`, check it with `shot.sh`, run `wait.py <topic>` again in the background and end the
+  turn.
+- **A choice from an earlier round** (`wait.py` prints it instead of showing the page): it is a
+  real Confirm; handle it as above.
+- **Closed without a choice:** ask in the chat what to do with the preview. Post nothing.
+- **Closed without a choice reaching the waiter:** the answer came in the chat or with the
+  user's message; act on that.
+- **Not on screen** (`wait.py` prints that the preview is not on screen): say so and the reason
+  in one line. Post nothing.
+
+Post nothing without a Confirm.
 
 ## Common mistakes
 
-- **Posting a variant instead of the saved file.** The user's edits live only in the download.
+- **Posting a variant instead of `fields.markdown`.** The user's edits live only in the
+  confirmed field.
 - **Three variants that differ only in wording.** Vary the structure and the depth.
 - **Repeating the ticket description or earlier comments.** Add only what is new.
