@@ -9,7 +9,6 @@
     "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "64000"
   },
   "permissions": {
-    "defaultMode": "default",
     "allow": [
       "Read",
       "Glob",
@@ -17,6 +16,8 @@
       "WebSearch",
       "WebFetch",
       "Bash",
+      "Edit(//tmp/**)",
+      "Write(//tmp/**)",
       "mcp__claude-in-chrome",
       "mcp__plugin_atlassian_atlassian__discover",
       "mcp__plugin_atlassian_atlassian__executeRead",
@@ -78,7 +79,8 @@
       "Bash(git push -f:*)",
       "Bash(chmod:*)",
       "Bash(chown:*)"
-    ]
+    ],
+    "defaultMode": "default"
   },
   "hooks": {
     "SessionStart": [
@@ -412,7 +414,8 @@
     "slack@claude-plugins-official": true,
     "humanizer@humanizer": true,
     "code-review@anthropic-plugin-directory": true,
-    "rust-analyzer-lsp@claude-plugins-official": true
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "clangd-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "generativereality": {

@@ -28,7 +28,7 @@ in place show up in the repository right away.
 | `settings.json` | Permissions, hooks and plugins; the model and effort picked in a session stay local |
 | `statusline.sh` | Status line with model, effort, context use, cost, prompts, duration, lines changed and folder |
 | `hooks` | Blocks commit messages that break the commit rules |
-| `previews` | Local server for HTML previews, started with each session; a written preview opens a window on the secondary monitor, and confirming a choice closes it |
+| `previews` | Local server for HTML previews, started with each session: one window on the secondary monitor with a tab per decision; confirming a choice closes its tab and answers the session |
 
 ### Skills
 
