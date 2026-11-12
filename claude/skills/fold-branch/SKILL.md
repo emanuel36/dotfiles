@@ -141,8 +141,31 @@ stacked branches, verification and undo. Read it before step 6.
 ## 4. Present the plan
 
 Show the plan in the chat as a **flow map** inside one code block; no HTML page, file or browser
-window. Old commits on the left, new commits on the right, joined by lines, so the user sees where
-each fix went:
+window. Never draw the map by hand: write the plan as JSON and let the script compute the
+alignment, then paste its output **unchanged** in one code block (the user does not see the
+script's output, so do not summarize or re-space it):
+
+```bash
+python3 <skill-dir>/scripts/render_plan.py <scratch>/plan.json
+```
+
+The plan JSON:
+
+- `branch`, `base`, `strategy`: strings for the header (`hybrid`, `fixup`, `rebuild`, `keep`).
+- `old`: every current commit, oldest first, as `{"sha", "subject"}`.
+- `new`: each new commit as `{"id": "N1", "subject", "detail", "from": [sha, ...]}`; `from`
+  lists the old commits it absorbs, in order, and `detail` is `method · what it absorbed ·
+  co-author` when relevant.
+- `dropped`: shas of old commits that are removed.
+- `warnings`: one string per line for anything the user must decide or know: a published
+  branch, dependent branches, `base-fix` commits, ambiguous targets, commits by other people.
+- `options`: one string per grouping, the recommended one marked with the reason.
+- `question`: what the user must answer.
+
+The script sizes the map to the chat width (`--width N` overrides) and shortens long subjects
+with `…`. The map has a header (branch, base, count before → after, strategy), old commits on
+the left (`●`), new commits (`◆ N<k>`) on the right, joined by connectors so the user sees where
+each fix went, and `──✕ dropped` for removed commits. Example:
 
 ```
 feature/VP-589-psvi-reports on develop-k265   9 → 3   hybrid
@@ -153,30 +176,20 @@ BEFORE                           AFTER
 
 ● 7cea060 Save last CAN odometer ──┐
 ● e41d9a2 Fix speed rounding     ──┼──▶ ◆ N2 Consolidate speed and odometer
-● c0f3b18 Review: rename cache   ──┘      fixup · 3 commits · +co-author
+● c0f3b18 Review: rename cache   ──┘    fixup · 3 commits · +co-author
 
 ● a5eaff1 Ignition on a timer    ──┐
-● d8830be Report on change       ──┴──▶ ◆ N3 Send ignitionReport on change
-                                          rebuild · redesign
+● d8830be Report on change       ──┴──▶ ◆ N3 Send ignitionReport on change  rebuild · redesign
+
 ● f19c7d4 Debug log              ──✕ dropped
 ● 9b02e66 Revert debug log       ──✕ dropped
 
-⚠ published: force-push needed (you push)   ⚠ stacked: feature/VP-590-...
+⚠ published: force-push needed (you push)
+⚠ stacked: feature/VP-590-...
 Compact (3) ★ recommended: mode() is 4 lines, only useful with mean/median
 Granular (5): one commit per function
 Which do I apply?
 ```
-
-- **Header:** branch, base, commit count before → after, strategy.
-- **Left column:** every current commit, oldest first, `● <sha> <subject>`. A commit that is
-  dropped ends in `──✕ dropped` instead of joining a group.
-- **Right column:** each new commit `◆ N<k> <subject>` on the middle row of its group, then one
-  detail line with `method · what it absorbed · co-author` when relevant (it may follow the
-  subject on the same row when the group has two commits).
-- **Alignment:** pad the left column to the longest subject so the connectors form one column;
-  keep every line within the terminal width (shorten subjects with `…` if needed).
-- **Warnings:** one line at the end for anything the user must decide or know: a published
-  branch, dependent branches, `base-fix` commits, ambiguous targets, commits by other people.
 
 Below the map, list for each new commit the full message (subject and body bullets), author, why
 it stands alone and its changed files (`M path +42 -7`), in a second code block. Derive
