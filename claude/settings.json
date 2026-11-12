@@ -233,7 +233,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat); case \"$input\" in *'/tmp/previews'*) printf '%s' \"$input\" | python3 \"$HOME/.dotfiles/claude/previews/own.py\";; esac; exit 0",
+            "command": "input=$(cat); case \"$input\" in *'/tmp/previews'*|*'previews/wait.py'*) printf '%s' \"$input\" | python3 \"$HOME/.dotfiles/claude/previews/own.py\";; esac; exit 0",
             "timeout": 10
           }
         ]

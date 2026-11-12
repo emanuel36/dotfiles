@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""PostToolUse hook: record the session that wrote a preview, so its choice reaches it.
+"""PostToolUse hook: record the session that wrote or waits on a preview, so its choice
+reaches it.
 
 A preview belongs to the session whose tool call names its file in /tmp/previews and changed it
-in the last minute, whether the call was a Write, an Edit or a shell command.
+in the last minute, whether the call was a Write, an Edit or a shell command, and to the session
+whose shell command runs `previews/wait.py <topic>`.
 """
 
 import json
@@ -14,6 +16,7 @@ import time
 import store
 
 RECENT = 60  # Seconds since a preview changed for a call naming it to count as its writer.
+WAITER = re.compile(r"previews/wait\.py\s+['\"]?([A-Za-z0-9_-]+)['\"]?(?![^\s;&|)])")
 
 
 def written(tool_input, now):
@@ -37,12 +40,19 @@ def written(tool_input, now):
     return topics
 
 
+def waited(tool_input):
+    """Returns the topics that a shell command in `tool_input` runs `wait.py` on."""
+    command = tool_input.get("command")
+    return WAITER.findall(command) if isinstance(command, str) else []
+
+
 def main():
     hook = json.load(sys.stdin)
     session = hook.get("session_id")
     if not session or not os.path.isdir(store.ROOT):
         return
-    for topic in written(hook.get("tool_input", {}), time.time()):
+    tool_input = hook.get("tool_input", {})
+    for topic in written(tool_input, time.time()) + waited(tool_input):
         store.set_owner(topic, session)
 
 
