@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Render the fold-branch plan as an aligned before/after flow map.
+"""Render the fold-branch plan as an aligned tree map.
 
-Claude writes the plan as JSON; this script computes the columns, so the connectors line up
+Claude writes the plan as JSON; this script computes the columns, so the details line up
 and no line exceeds the terminal width. Paste its output unchanged in one code block.
 
 Usage:
@@ -23,10 +23,9 @@ import unicodedata
 
 DEFAULT_WIDTH = 100
 CHAT_MARGIN = 4
-MIN_SIDE = 20
 MIN_WIDTH = 40
-ARROW_JOIN = {"┘": "┴", "┤": "┼"}  # junction on the row that carries the arrow
-ARROW_LEN = 7  # "──┼──▶ " or "──┐    "
+DETAIL_GAP = "   "
+DETAIL_INDENT = "   "
 
 
 def width_of(text):
@@ -112,18 +111,8 @@ def wrap(text, limit, indent=""):
     return [truncate(line, limit) for line in lines]
 
 
-def connector(index, count, arrow_row):
-    """Returns the connector drawn after the left column for row index of a group."""
-    if count == 1:
-        return "─────▶ "
-    kind = "┐" if index == 0 else "┘" if index == count - 1 else "┤"
-    if index == arrow_row:
-        return "──" + ARROW_JOIN.get(kind, kind) + "──▶ "
-    return pad(f"──{kind}", ARROW_LEN)
-
-
 def render(plan, width):
-    """Renders the plan as the before/after map, every line at most width columns."""
+    """Renders the plan as a tree of new commits, every line at most width columns."""
     old = {c["sha"]: c for c in plan["old"]}
     used = [s for n in plan["new"] for s in n["from"]] + list(plan.get("dropped", []))
     for sha in used:
@@ -134,47 +123,29 @@ def render(plan, width):
     for sha in old:
         if sha not in used:
             raise ValueError(f"sha {sha} is in neither a new commit nor dropped")
-    groups = [[old[s] for s in n["from"]] for n in plan["new"]]
-    dropped = [old[s] for s in plan.get("dropped", [])]
-    natural_left = max(
-        (width_of(f"● {c['sha']} {c['subject']}") for g in groups + [dropped] for c in g),
-        default=0,
-    )
-    natural_right = max(
-        (width_of(f"◆ {n['id']} {n['subject']}") for n in plan["new"]), default=0
-    )
-    left_w = natural_left
-    if left_w + 1 + ARROW_LEN + natural_right > width:
-        left_w = min(left_w, max(MIN_SIDE, (width - 1 - ARROW_LEN) // 2))
-    right_w = max(width - left_w - 1 - ARROW_LEN, MIN_SIDE)
-    blank = " " * (left_w + 1 + ARROW_LEN)
-
-    def left(commit):
-        return pad(truncate(f"● {commit['sha']} {commit['subject']}", left_w), left_w + 1)
-
+    titles = [f"◆ {n['id']} {n['subject']}" for n in plan["new"]]
+    column = min(max((width_of(t) for t in titles), default=0), width)
     out = [truncate(
         f"{plan['branch']} on {plan['base']}   {len(plan['old'])} → {len(plan['new'])}   "
         f"{plan['strategy']}", width), ""]
-    out.append(pad("BEFORE", left_w + 1) + "AFTER")
-    for new, group in zip(plan["new"], groups):
-        count = len(group)
-        arrow_row = count // 2 if count > 1 else 0
-        right = {arrow_row: truncate(f"◆ {new['id']} {new['subject']}", right_w)}
+    for new, title in zip(plan["new"], titles):
         detail = new.get("detail", "")
-        rows = [left(c) + connector(i, count, arrow_row) for i, c in enumerate(group)]
-        if detail:
-            inline = f"{right[arrow_row]}  {detail}"
-            if count == 2 and width_of(inline) <= right_w:
-                right[arrow_row] = inline
-            else:
-                right[arrow_row + 1] = truncate(detail, right_w)
-        for i in range(max(len(rows), max(right) + 1)):
-            row = rows[i] if i < len(rows) else blank
-            out.append((row + right.get(i, "")).rstrip())
+        if detail and column + len(DETAIL_GAP) + width_of(detail) <= width:
+            out.append(pad(title, column) + DETAIL_GAP + detail)
+        else:
+            out.append(truncate(title, width))
+            if detail:
+                limit = width - len(DETAIL_INDENT)
+                out.extend(DETAIL_INDENT + line for line in wrap(detail, limit))
+        shas = new["from"]
+        for i, sha in enumerate(shas):
+            branch = "└─" if i == len(shas) - 1 else "├─"
+            commit = old[sha]
+            out.append(truncate(f"   {branch} {sha} {commit['subject']}", width))
         out.append("")
-    for commit in dropped:
-        out.append(left(commit) + "──✕ dropped")
-    if dropped:
+    for sha in plan.get("dropped", []):
+        out.append(truncate(f"✕ dropped  {sha} {old[sha]['subject']}", width))
+    if plan.get("dropped"):
         out.append("")
     for warning in plan.get("warnings", []):
         out.extend(wrap(f"⚠ {warning}", width, "  "))
