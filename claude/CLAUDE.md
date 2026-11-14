@@ -68,8 +68,10 @@ cleaner context.
   their findings; keep only the synthesis in the main context.
 - **Side requests:** when I ask for something in parallel, or unrelated to the current task,
   run it in a background agent and keep working on the main thread.
-- **Browser work:** delegate multi-step Chrome tasks (inspecting screens, navigating portals,
-  collecting data, downloading files) to the `browser` agent.
+- **Browser work:** delegate multi-step browser tasks (inspecting screens, navigating portals,
+  collecting data, downloading files) to the `browser` agent. It uses the `agent-browser` CLI
+  headless, showing a window only when I must act (login, 2FA, captcha) or ask to watch;
+  Claude in Chrome is the fallback when `agent-browser` cannot do the task or I want my own tab.
 - **Independent check:** before reporting a non-trivial change or analysis as done, have a fresh
   agent verify it from the code or data alone, without your conclusion; fix what holds.
 - **Parallel sessions:** when I say another session is working in the same repo, work in a git
