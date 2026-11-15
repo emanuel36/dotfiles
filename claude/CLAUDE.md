@@ -22,6 +22,8 @@
 - **Chat answer while a waiter runs:** take it, TaskStop the waiter, then run
   `curl -s -X POST -H 'X-Preview: 1' localhost:8765/close/<topic>`.
 - **AskUserQuestion:** fine for short choices; its `preview` never sketches an existing screen.
+- **HTML style:** every HTML page uses the Glass style in `~/.dotfiles/claude/design/`
+  (`GUIDE.md`), always dark when it is for me.
 - **Markdown:** design docs and superpowers plans, in `docs/superpowers/`; no preview.
 - **Disposable files:** previews, mockups, variants and one-off scripts go under `/tmp`, never
   in the working directory; delete them once I approve, reject or drop them.

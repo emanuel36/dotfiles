@@ -51,6 +51,8 @@ import sys
 from collections import Counter
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "assets" / "diary.html"
+# The shared Glass stylesheet, inlined into the page so it opens without the repo.
+GLASS = pathlib.Path(__file__).resolve().parents[3] / "design" / "glass.css"
 ACTIVITIES = ("build", "review", "plan", "other")
 STATUSES = ("merged", "approved", "in review", "in progress", "done", "blocked", "discussed")
 # Longest texts that still fit on one line of the page, so nothing wraps or gets cut.
@@ -158,7 +160,8 @@ def build_page(diary):
     # Keep "</script>" inside strings from closing the page's script tag.
     data = json.dumps(recaps, ensure_ascii=False).replace("</", "<\\/")
     page = diary / "index.html"
-    page.write_text(TEMPLATE.read_text().replace("/*__DIARY__*/null", data))
+    html = TEMPLATE.read_text().replace("/*__GLASS__*/", GLASS.read_text())
+    page.write_text(html.replace("/*__DIARY__*/null", data))
     return page
 
 

@@ -21,6 +21,10 @@ description: >-
   Confirm button or `fetch`; for other data define `window.previewData = variant => ({...})`.
 - **Questions live in the page:** its text, the notes field or named form fields; never in the
   chat or AskUserQuestion.
+- **Style:** start the page with `<html class="dark">` and paste
+  `~/.dotfiles/claude/design/glass.css` into its `<style>`; use its classes and tokens
+  (`~/.dotfiles/claude/design/GUIDE.md`). Platform drafts imitate the platform instead, and a
+  variant whose subject is another look keeps Glass only around it.
 
 ## Existing UIs
 - **Faithful:** a preview of a screen that already exists must match what the user sees.
