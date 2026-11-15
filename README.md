@@ -1,94 +1,114 @@
 # dotfiles
 
-Personal Linux (Ubuntu + GNOME) configuration. Each top-level directory groups one tool's files,
-and the link script places them where they belong in the home directory as symlinks, so edits
-in place show up in the repository right away.
+Personal configuration for Ubuntu with GNOME. Each directory holds one tool's files, and
+`scripts/link.sh` symlinks them into the home directory, so edits show up in the repository
+right away.
 
-## Layout
+## Contents
 
-| Directory | Contents |
+1. [Setup](#setup)
+2. [Shell (zsh)](#shell-zsh)
+3. [Terminal (ghostty and tmux)](#terminal-ghostty-and-tmux)
+4. [Editor and files (vim, yazi, devin)](#editor-and-files-vim-yazi-devin)
+5. [Git](#git)
+6. [Claude Code](#claude-code)
+7. [Secrets and local files](#secrets-and-local-files)
+
+## Setup
+
+1. Clone into `~/.dotfiles`.
+2. To restore shell history, copy the age key from 1Password to `secrets/key.txt`.
+3. Run `scripts/install.sh`: apt packages, oh-my-zsh and plugins, fzf, fonts, links, history,
+   zsh as login shell.
+4. Set the terminal font to MesloLGS NF and the background to `#1C1C1C`.
+5. Install yazi with Homebrew, then its plugins with `ya pkg install`.
+6. Install by hand what the script skips: `gitleaks` (personal pushes fail without it), `jq`
+   (strips the Claude Code model from commits), `xclip`, `gh` and `git-lfs`.
+
+- **New config file:** move it into its directory, add it to the map in `scripts/link.sh`, run
+  the script.
+- **New skill:** move it into `claude/skills/` and run `scripts/link.sh`.
+- **History backup:** run `scripts/history-backup.sh`, then commit `secrets/zsh_history.age`.
+
+## Shell (zsh)
+
+oh-my-zsh with p10k, autosuggestions, fzf history search, fzf-git, interactive cd and
+dirhistory. Modules in `zsh/`: environment and PATH, theme, tools (nvm loads on first use),
+functions.
+
+| Keys | Action |
 |---|---|
-| `zsh` | `.zshrc` and its modules: environment and PATH, p10k theme, tools, functions |
-| `git` | global git config, ignore list, personal identity and pre-push check |
-| `vim`, `tmux`, `ghostty` | editor and terminal configs |
-| `yazi` | file manager config; plugins and flavor pinned in `package.toml` |
-| `devin` | Devin IDE settings and keybindings (VS Code format) |
-| `claude` | Claude Code: global instructions, settings, status line, hooks, preview server, skills, agents |
-| `scripts` | install, linking, and shell history backup and restore |
-| `packages` | the apt packages chosen for this machine, for reference |
-| `secrets` | encrypted shell history and the age public key |
-| `previous-jobs` | encrypted shell history from past jobs (not linked) |
+| `Ctrl+F` | Live ripgrep search with preview; Enter opens the match in vim |
+| `Ctrl+P` / `Ctrl+R` | Find a file / search history with fzf |
+| `mkcd <dir>` | Create a directory and enter it |
+
+## Terminal (ghostty and tmux)
+
+Ghostty uses the GitHub Dark theme with copy on select; tmux copies to the clipboard with `y`
+in vi copy mode and keeps a 10k-line history.
+
+| Keys | Action |
+|---|---|
+| `Alt+Shift+arrows` (ghostty) | New split in that direction |
+| `Alt+arrows` | Move between splits or panes |
+| `Ctrl+Shift+arrows` (ghostty) | Resize split |
+| `Alt+Z` / `Alt+=` / `Alt+Q` (ghostty) | Zoom, equalize, close split |
+| `Alt+H` / `Alt+V` (tmux) | Split pane side by side / stacked |
+| `Shift+←→` / `Alt+K` (tmux) | Previous or next window / close pane |
+
+## Editor and files (vim, yazi, devin)
+
+| Tool | What it adds |
+|---|---|
+| vim | airline, gitgutter, rainbow brackets, trailing-whitespace highlight, aurora theme |
+| yazi | git status, diff, smart enter, full border, Tokyo Night Storm; pinned in `package.toml` |
+| devin | IDE settings and keybindings (VS Code format) |
+
+## Git
+
+| Alias | What it does |
+|---|---|
+| `git cleanup` | Prunes remote branches and tags, deletes merged or gone branches except `main` and `develop`, submodules included |
+| `git sync` | Fast-forwards every local branch to its remote, skipping local commits and worktrees |
+| `git sync-remote` | Resets the current branch to its upstream, discarding local changes and commits |
+
+- **No default email:** a repository refuses to commit until a remote sets one.
+- **Personal:** `github.com/emanuel36` remotes get the noreply email and personal SSH key.
+- **Work:** work remotes get the email and the blocked email domains from `~/.gitconfig.local`.
+- **Pre-push check:** in personal repos, blocks those domains and secrets found by gitleaks;
+  `--no-verify` skips it.
+- **Repo hooks:** personal repos use `git/hooks`, which still runs each repo's own hooks.
 
 ## Claude Code
 
 | Part | What it does |
 |---|---|
-| `CLAUDE.md` | Global instructions: language, previews, subagents, code style, writing and git rules |
-| `agents` | Subagents; `browser` runs multi-step Chrome tasks and reports back in writing |
-| `settings.json` | Permissions, hooks and plugins; the model and effort picked in a session stay local |
-| `statusline.sh` | Status line with model, effort, context use, cost, prompts, duration, lines changed and folder |
-| `hooks` | Blocks commit messages that break the commit rules |
-| `previews` | Local server for HTML previews, started with each session: one window on the secondary monitor with a tab per decision; confirming a choice closes its tab and answers the session |
+| `CLAUDE.md` | Global instructions: language, output, subagents, code, writing and git rules |
+| `settings.json` | Permissions, hooks, plugins; denies reading `~/.ssh`, force pushes, hard resets, `git clean`, `chmod`, `chown` |
+| `agents` | `browser`: runs multi-step browser tasks headless and reports back in writing |
+| `previews` | Local server: one window with a tab per HTML preview; Confirm answers the session |
+| `design` | Glass, the visual style for every HTML page |
 
-### Skills
-
-| # | Skill | What it does |
-|---|---|---|
-| 1 | [`daily-recap`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/daily-recap) | Daily work summary for the standup, kept in a local work diary |
-| 2 | [`fold-branch`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/fold-branch) | Folds a branch's fixes into clean commits |
-| 3 | [`jira-comment`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/jira-comment) | Drafts a Jira comment in three formats to edit and approve before posting |
-| 4 | [`trending-repos`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/trending-repos) | Writes a page summarizing the GitHub repositories trending today that were not seen yet |
-
-## New machine
-
-1. Clone the repository into `~/.dotfiles`.
-2. Optional, to restore shell history: copy the age key from 1Password into `secrets/key.txt`.
-3. Run `scripts/install.sh`. It installs the base apt packages, oh-my-zsh and its plugins, fzf
-   and fonts, links the files, restores the history when the key is present, and sets zsh as
-   the login shell.
-4. Set the terminal background to `#1C1C1C` and the font to MesloLGS NF.
-5. yazi is not installed by the script: install it with Homebrew, then fetch its plugins and
-   flavor with `ya pkg install`.
-
-`packages/apt.txt` lists extra apt packages to install by hand when needed.
-
-## Day to day
-
-- **New config file:** move it into its directory, add a line to the map in `scripts/link.sh`,
-  then run the script.
-- **New Claude Code skill:** move its directory into `claude/skills/`, then run
-  `scripts/link.sh`; no map line is needed.
-- **Shell history backup:** run `scripts/history-backup.sh`, then commit
-  `secrets/zsh_history.age`.
-
-## Not versioned
-
-| Item | Where it lives |
+| Skill | What it does |
 |---|---|
-| Work aliases, VPN, proxy CA bundle, cloud project | `~/.zshrc.local`, sourced if present |
-| Work git email and email domains blocked on push | `~/.gitconfig.local` |
-| Claude Code model, effort and thinking choice | Removed from `settings.json` on commit by a git filter that `scripts/link.sh` sets up |
-| Work diary written by `daily-recap` | `diary/`, gitignored |
-| Claude Code skills synced from claude.ai | `synced/` |
+| [`daily-recap`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/daily-recap) | Daily work summary for the standup, kept in a local diary |
+| [`trending-repos`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/trending-repos) | Page with today's trending GitHub repos not seen yet |
+| [`fold-branch`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/fold-branch) | Rewrites a branch into clean commits |
+| [`jira-comment`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/jira-comment) | Drafts a Jira comment to edit and approve before posting |
+| [`previews`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/previews) | The flow for showing an HTML preview and waiting for the choice |
+| [`explain-permission`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/explain-permission) | Explains a permission prompt and how to stop it |
 
-## Shell history
+- **At session start:** `daily-recap` fills in the last 7 days that lack a recap,
+  `trending-repos` writes the day's page once, and the preview server starts.
+- **Plugins:** superpowers, code-review, frontend-design, humanizer, Atlassian,
+  Slack, rust-analyzer and clangd.
 
-The shell history is encrypted with [age](https://age-encryption.org) into
-`secrets/zsh_history.age`. Backing up needs only the public key in `secrets/recipient.txt`.
-Restoring with `scripts/history-restore.sh` needs the private key at `secrets/key.txt`, which is
-gitignored and kept in 1Password.
+## Secrets and local files
 
-## Previous jobs
-
-`previous-jobs/` archives the shell history of past jobs (Motorola, Samsung); nothing there is
-linked. Each `zsh_history.age` uses the same key as above and can be decrypted with age. Only
-these encrypted files are versioned: the plain configs and scripts kept next to them stay local.
-
-## Git identity
-
-There is no default commit email. Repositories under `github.com/emanuel36` get the personal
-noreply email and SSH key from `git/personal.gitconfig`; work remotes get the work email from
-`~/.gitconfig.local`; any other repository refuses to commit until one of these applies.
-
-In personal repositories a pre-push check refuses commits with a work email or a secret found by
-gitleaks, then runs the repository's own hooks. `git push --no-verify` skips it.
+- **Shell history:** encrypted with [age](https://age-encryption.org). Backup needs only
+  `secrets/recipient.txt`; restore needs `secrets/key.txt`, gitignored and kept in 1Password.
+  Past jobs (Motorola, Samsung) use the same key and are not linked.
+- **Work settings:** aliases, VPN, proxy and cloud project live in `~/.zshrc.local`.
+- **Claude Code model and effort:** a git filter set by `scripts/link.sh` strips them from
+  `settings.json` on commit.
+- **Work diary:** `diary/`, gitignored.

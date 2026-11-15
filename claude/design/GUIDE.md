@@ -1,8 +1,8 @@
 # Glass style guide
 
 Glass is the standard look for HTML documents and previews: the [beUI](https://beui.dev/) theme
-(Geist, blue primary, cyan accent, hairline borders) with translucent glass surfaces over a
-blue/cyan glow. The stylesheet is `glass.css` in this folder.
+(blue primary, cyan accent, hairline borders) set in Roboto, with translucent glass surfaces
+over a blue/cyan glow. The stylesheet is `glass.css` in this folder.
 
 ## When it applies
 
@@ -30,7 +30,7 @@ blue/cyan glow. The stylesheet is `glass.css` in this folder.
 | `--line`, `--line2` | Row divider, panel border |
 | `--primary`, `--accent` | Links and selection, highlights |
 | `--ok`, `--warn`, `--bad`, `--info`, `--violet` | Status colours |
-| `--font`, `--mono` | Geist, Geist Mono |
+| `--font`, `--mono` | Roboto, Roboto Mono |
 | `--r`, `--r-card` | 10px controls, 20px panels |
 
 ## Components

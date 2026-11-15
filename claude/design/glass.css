@@ -1,13 +1,13 @@
 /* Glass: the standard style for HTML documents and previews (beUI theme, glass variant).
    Light/dark follow prefers-color-scheme; force one with <html class="dark"> or
    <html data-theme="dark"> (and "light"). Pages for the user force dark. See GUIDE.md. */
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap');
 
 *, *::before, *::after { box-sizing: border-box; }
 
 :root {
-  --font: 'Geist', ui-sans-serif, system-ui, sans-serif;
-  --mono: 'Geist Mono', ui-monospace, monospace;
+  --font: 'Roboto', ui-sans-serif, system-ui, sans-serif;
+  --mono: 'Roboto Mono', ui-monospace, monospace;
   --primary: #0285f7; --info: #0285f7; --ok: #00be6a; --warn: #f9a300; --bad: #ee343b;
   --violet: #a672ff;
   --r: 10px; --r-card: 20px;
@@ -44,7 +44,7 @@ body {
   margin: 0; font: 15px/1.55 var(--font); color: var(--fg);
   background: var(--page); background-attachment: fixed;
 }
-h1 { font-size: 36px; font-weight: 600; letter-spacing: -1.2px; line-height: 1.15;
+h1 { font-size: 36px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.15;
      margin: 4px 0 8px; }
 h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.3px; margin: 32px 0 12px; }
 h3 { font-size: 15px; font-weight: 600; margin: 20px 0 8px; }
