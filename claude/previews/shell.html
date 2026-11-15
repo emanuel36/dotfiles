@@ -6,25 +6,30 @@
      navigations add entries, so tabs reload with location.replace. -->
 <meta charset="utf-8">
 <title>Previews</title>
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <style>
+  /* Glass dark, like the choice bar (claude/design/glass.css). */
   html, body { height: 100%; margin: 0; }
-  body { display: flex; flex-direction: column; background: #0d1117; color: #e6edf3;
-    font: 14px system-ui, sans-serif; }
-  nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px 0; background: #1f2328;
-    border-bottom: 1px solid #484f58; }
-  .tab { display: flex; align-items: center; border: 1px solid #484f58; border-bottom: 0;
-    border-radius: 6px 6px 0 0; background: #30363d; }
-  .tab[aria-selected=true] { background: #0d1117; border-color: #1f6feb; }
+  body { display: flex; flex-direction: column; background: #151515; color: #f2f2f2;
+    font: 14px 'Geist', system-ui, sans-serif; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 8px 12px;
+    background: #1c1c1c; border-bottom: 1px solid rgb(255 255 255 / .10); }
+  .tab { display: flex; align-items: center; border-radius: 9999px; color: #868686;
+    transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .tab:hover { color: #f2f2f2; background: rgb(255 255 255 / .06); }
+  .tab[aria-selected=true] { background: #f2f2f2; color: #151515; }
   .tab button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
-    padding: 6px 10px; }
-  .tab .x { padding: 6px 8px 6px 0; opacity: .7; }
+    padding: 5px 4px 5px 14px; }
+  .tab .x { padding: 5px 12px 5px 6px; opacity: .6; }
   .tab .x:hover { opacity: 1; }
-  .project { opacity: .7; }
+  .project { opacity: .65; }
   main { position: relative; flex: 1; }
   iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
-    background: #fff; }
-  .empty { padding: 24px; opacity: .8; }
-  .error { align-self: center; padding: 0 8px; color: #ff7b72; }
+    background: #151515; }
+  .empty { padding: 24px; color: #868686; }
+  .error { align-self: center; padding: 0 8px; color: #ee343b; }
 </style>
 <nav><span class="error" hidden></span></nav>
 <main><p class="empty">No preview open.</p></main>
