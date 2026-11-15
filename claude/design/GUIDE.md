@@ -48,3 +48,25 @@ blue/cyan glow. The stylesheet is `glass.css` in this folder.
 | `.field` > `span` + `input` | Labelled pill field |
 | `details`, `details.plain` | Framed toggle, bare toggle |
 | `.eyebrow`, `.muted` | Mono overline, secondary text |
+| `.btn`, `.btn.primary` | Pill button, filled blue button |
+| `.card.lift` | Card that rises on hover |
+| `.accordion.glass` > `details` > `summary` + `p` | Grouped toggles with animated opening |
+| `[data-tip="…"]` | CSS tooltip on hover and keyboard focus |
+| `.diff.glass` > `header`, `.hunk`, `.l.add`/`.l.del` | File diff: path, hunk line, rows |
+| `svg.spark` > `.area`, `.line`, `.dot` | Sparkline; define `#spark-fill` in the SVG |
+| `.bars` > `i[style="--v:.6"][data-l]` | CSS bar chart, height 0–1, label below |
+| `.donut[style="--a:52; --b:30"]` | Donut in percent: primary, accent, rest muted |
+
+## Motion
+
+Interactive surfaces animate with the beUI easings (`--ease-out`, `--ease-in-out`, `--dur`).
+For a sliding tab indicator, put `<span class="ind"></span>` first in `.tabs` and move it:
+
+```js
+const tabs = document.querySelector('.tabs'), ind = tabs.querySelector('.ind');
+const move = b => { ind.style.left = `${b.offsetLeft}px`; ind.style.width = `${b.offsetWidth}px`; };
+tabs.querySelectorAll('button').forEach(b => b.onclick = () => {
+  tabs.querySelector('.on').classList.remove('on'); b.classList.add('on'); move(b);
+});
+requestAnimationFrame(() => move(tabs.querySelector('.on')));
+```
