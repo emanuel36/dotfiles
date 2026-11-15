@@ -104,6 +104,14 @@ class MainTest(unittest.TestCase):
         self.assertNotIn("<!--", html)
         self.assertNotIn("<script> parser", html)
 
+    def test_page_inlines_glass_and_forces_dark(self):
+        self.run_main()
+        html = self.page.read_text()
+        self.assertIn('<html lang="pt-BR" class="dark">', html)
+        self.assertIn(":root.dark", html)
+        self.assertIn("--surface:", html)
+        self.assertNotIn("/*__GLASS__*/", html)
+
     def test_chrome_failure_writes_page_but_marks_nothing(self):
         with self.assertRaises(SystemExit):
             self.run_main(opened=False)

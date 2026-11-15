@@ -2,7 +2,8 @@
 """Build today's page of trending repositories, open it in Chrome and mark its repos as seen.
 
 Merges the repositories from `trending.py fetch` with Claude's summaries into
-WORKDIR/today.json and renders WORKDIR/today.html from assets/page.html, sorted by stars. A
+WORKDIR/today.json and renders WORKDIR/today.html from assets/page.html, sorted by stars, with
+the shared Glass stylesheet (claude/design/glass.css) inlined so the page stands alone. A
 second run on the same day adds its repos to the page; the first run of a day starts it over.
 WORKDIR is $TRENDING_WORKDIR, by default /tmp/trending-repos.
 
@@ -37,7 +38,9 @@ import sys
 
 import trending
 
-TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "assets" / "page.html"
+SKILL = pathlib.Path(__file__).resolve().parent.parent
+TEMPLATE = SKILL / "assets" / "page.html"
+GLASS = SKILL.parent.parent / "design" / "glass.css"
 MATURITIES = ("protótipo", "beta", "pronto para uso", "educacional")
 TEXT_FIELDS = ("what", "who")
 OPTIONAL_FIELDS = ("alternatives", "translated_from")
@@ -103,7 +106,8 @@ def write_page(page):
     # "<!--<script" would keep the real closing tag from ending it.
     data = json.dumps(page, ensure_ascii=False).replace("<", "\\u003c")
     path = directory / "today.html"
-    path.write_text(TEMPLATE.read_text().replace("/*__DATA__*/null", data))
+    html = TEMPLATE.read_text().replace("/*__GLASS__*/", GLASS.read_text())
+    path.write_text(html.replace("/*__DATA__*/null", data))
     return path
 
 
