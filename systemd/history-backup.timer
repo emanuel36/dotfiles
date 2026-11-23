@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly backup of the shell history
+
+[Timer]
+OnCalendar=weekly
+# Runs on the next boot when the machine was off at the scheduled time
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

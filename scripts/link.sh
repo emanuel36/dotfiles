@@ -8,6 +8,7 @@ while read -r src dest; do
     mkdir -p "$(dirname "$HOME/$dest")"
     ln -sfn "$repo/$src" "$HOME/$dest"
 done <<'EOF'
+atuin/config.toml               .config/atuin/config.toml
 claude/CLAUDE.md                .claude/CLAUDE.md
 claude/agents                   .claude/agents
 claude/settings.json            .claude/settings.json
@@ -18,6 +19,8 @@ ghostty/config                  .config/ghostty/config
 ghostty/github-dark             .config/ghostty/themes/github-dark
 git/.gitconfig                  .gitconfig
 git/ignore                      .config/git/ignore
+systemd/history-backup.service  .config/systemd/user/history-backup.service
+systemd/history-backup.timer    .config/systemd/user/history-backup.timer
 tmux/.tmux.conf                 .tmux.conf
 vim/.vimrc                      .vimrc
 yazi/init.lua                   .config/yazi/init.lua
@@ -25,11 +28,8 @@ yazi/keymap.toml                .config/yazi/keymap.toml
 yazi/package.toml               .config/yazi/package.toml
 yazi/theme.toml                 .config/yazi/theme.toml
 yazi/yazi.toml                  .config/yazi/yazi.toml
+zsh/.zshenv                     .zshenv
 zsh/.zshrc                      .zshrc
-zsh/env.zsh                     .zsh/env.zsh
-zsh/functions.zsh               .zsh/functions.zsh
-zsh/theme.zsh                   .zsh/theme.zsh
-zsh/tools.zsh                   .zsh/tools.zsh
 EOF
 
 # Each user-level Claude Code skill is a directory, linked as a whole

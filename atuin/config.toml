@@ -1,0 +1,18 @@
+# Local-only history: no sync server, no update checks.
+auto_sync = false
+update_check = false
+
+# Ctrl+R opens a framed list under the prompt: search on top, newest first, no header or
+# tabs. Enter and Tab put the command on the line to edit
+search_mode = "fuzzy"
+filter_mode = "global"
+style = "full"
+inline_height = 20
+invert = true
+show_help = false
+show_tabs = false
+show_preview = false
+enter_accept = false
+
+# Drop AWS, GitHub, Slack and similar tokens before saving
+secrets_filter = true

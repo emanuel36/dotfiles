@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up the zsh and atuin history into the dotfiles repo
+
+[Service]
+Type=oneshot
+# Homebrew holds gitleaks, which the pre-push hook runs
+Environment=PATH=/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.dotfiles/scripts/history-backup.sh --commit

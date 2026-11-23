@@ -18,8 +18,8 @@ right away.
 
 1. Clone into `~/.dotfiles`.
 2. To restore shell history, copy the age key from 1Password to `secrets/key.txt`.
-3. Run `scripts/install.sh`: apt packages, oh-my-zsh and plugins, fzf, fonts, links, history,
-   zsh as login shell.
+3. Run `scripts/install.sh`: apt packages, Homebrew shell tools, zsh plugins, fzf, fonts,
+   links, node, history, zsh as login shell.
 4. Set the terminal font to MesloLGS NF and the background to `#1C1C1C`.
 5. Install yazi with Homebrew, then its plugins with `ya pkg install`.
 6. Install by hand what the script skips: `gitleaks` (personal pushes fail without it), `jq`
@@ -28,18 +28,36 @@ right away.
 - **New config file:** move it into its directory, add it to the map in `scripts/link.sh`, run
   the script.
 - **New skill:** move it into `claude/skills/` and run `scripts/link.sh`.
-- **History backup:** run `scripts/history-backup.sh`, then commit `secrets/zsh_history.age`.
+- **History backup:** a weekly systemd timer encrypts the zsh and Atuin history into `secrets/`,
+  commits it on master and pushes when that is the only unpushed commit. Run it now with
+  `systemctl --user start history-backup`; see its log with `journalctl --user -u history-backup`.
 
 ## Shell (zsh)
 
-oh-my-zsh with p10k, autosuggestions, fzf history search, fzf-git, interactive cd and
-dirhistory. Modules in `zsh/`: environment and PATH, theme, tools (nvm loads on first use),
-functions.
+Plain zsh without a framework, tuned for a fast start. A single `zsh/.zshrc` holds it all in
+sections: environment and PATH, options, key bindings, completion, tools, plugins, prompt,
+aliases, functions.
+
+- **Prompt:** [powerlevel10k](https://github.com/romkatv/powerlevel10k), configured in the
+  `.zshrc`, with instant prompt: host, directory and git on the left (blue when there are
+  changes); exit code, command duration and time on the right.
+- **History:** [Atuin](https://atuin.sh), configured in `atuin/`, kept local with no sync.
+- **Directories:** [zoxide](https://github.com/ajeetdsouza/zoxide) jumps to frequent ones;
+  dirhistory walks through the ones visited.
+- **Node:** [fnm](https://github.com/Schniz/fnm) switches versions from `.nvmrc` on `cd`.
+- **Plugins:** [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions),
+  [fzf-git](https://github.com/junegunn/fzf-git.sh), dirhistory and powerlevel10k, cloned by the
+  install script.
 
 | Keys | Action |
 |---|---|
+| `Ctrl+R` | Search history with Atuin |
 | `Ctrl+F` | Live ripgrep search with preview; Enter opens the match in vim |
-| `Ctrl+P` / `Ctrl+R` | Find a file / search history with fzf |
+| `Ctrl+P` / `Ctrl+T` | Find a file with fzf |
+| `Alt+←` / `Alt+→` | Previous or next visited directory |
+| `Alt+↑` / `Alt+↓` | Parent directory / first subdirectory |
+| `z <name>` / `zi` | Jump to a frequent directory / pick one with fzf |
+| `x <file>` | Extract any archive (ouch) |
 | `mkcd <dir>` | Create a directory and enter it |
 
 ## Terminal (ghostty and tmux)
