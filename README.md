@@ -1,8 +1,18 @@
 # dotfiles
 
-Personal configuration for Ubuntu with GNOME. Each directory holds one tool's files, and
-`scripts/link.sh` symlinks them into the home directory, so edits show up in the repository
-right away.
+Personal configuration for Ubuntu with GNOME. Files are grouped by area, and `setup/link.sh`
+symlinks them into the home directory, so edits show up in the repository right away.
+
+| Directory | What it holds |
+|---|---|
+| `shell/` | zsh and Atuin |
+| `terminal/` | Ghostty and tmux |
+| `editor/` | vim, yazi and Devin |
+| `git/` | Git config, aliases and hooks |
+| `claude/` | Claude Code instructions, settings, agents, skills and the Glass style |
+| `history/` | Encrypted shell history and its weekly backup |
+| `setup/` | Install script, link map and the apt package list |
+| `docs/` | Design docs and plans for the Claude Code skills |
 
 ## Contents
 
@@ -17,31 +27,32 @@ right away.
 ## Setup
 
 1. Clone into `~/.dotfiles`.
-2. To restore shell history, copy the age key from 1Password to `secrets/key.txt`.
-3. Run `scripts/install.sh`: apt packages, Homebrew shell tools, zsh plugins, fzf, fonts,
+2. To restore shell history, copy the age key from 1Password to `history/key.txt`.
+3. Run `setup/install.sh`: apt packages, Homebrew shell tools, zsh plugins, fzf, fonts,
    links, node, history, zsh as login shell.
 4. Set the terminal font to MesloLGS NF and the background to `#1C1C1C`.
 5. Install yazi with Homebrew, then its plugins with `ya pkg install`.
 6. Install by hand what the script skips: `gitleaks` (personal pushes fail without it), `jq`
    (strips the Claude Code model from commits), `xclip`, `gh` and `git-lfs`.
 
-- **New config file:** move it into its directory, add it to the map in `scripts/link.sh`, run
-  the script.
-- **New skill:** move it into `claude/skills/` and run `scripts/link.sh`.
-- **History backup:** a weekly systemd timer encrypts the zsh and Atuin history into `secrets/`,
+- **New config file:** move it into its area, add it to the map in `setup/link.sh`, run the
+  script.
+- **New skill:** move it into `claude/skills/` and run `setup/link.sh`. Third-party skills come
+  as plugins listed in `claude/settings.json`, installed automatically.
+- **History backup:** a weekly systemd timer encrypts the zsh and Atuin history into `history/`,
   commits it on master and pushes when that is the only unpushed commit. Run it now with
   `systemctl --user start history-backup`; see its log with `journalctl --user -u history-backup`.
 
 ## Shell (zsh)
 
-Plain zsh without a framework, tuned for a fast start. A single `zsh/.zshrc` holds it all in
+Plain zsh without a framework, tuned for a fast start. A single `shell/.zshrc` holds it all in
 sections: environment and PATH, options, key bindings, completion, tools, plugins, prompt,
 aliases, functions.
 
 - **Prompt:** [powerlevel10k](https://github.com/romkatv/powerlevel10k), configured in the
   `.zshrc`, with instant prompt: host, directory and git on the left (blue when there are
   changes); exit code, command duration and time on the right.
-- **History:** [Atuin](https://atuin.sh), configured in `atuin/`, kept local with no sync.
+- **History:** [Atuin](https://atuin.sh), configured in `shell/atuin.toml`, kept local with no sync.
 - **Directories:** [zoxide](https://github.com/ajeetdsouza/zoxide) jumps to frequent ones;
   dirhistory walks through the ones visited.
 - **Node:** [fnm](https://github.com/Schniz/fnm) switches versions from `.nvmrc` on `cd`.
@@ -104,8 +115,8 @@ in vi copy mode and keeps a 10k-line history.
 | `CLAUDE.md` | Global instructions: language, output, subagents, code, writing and git rules |
 | `settings.json` | Permissions, hooks, plugins; denies reading `~/.ssh`, force pushes, hard resets, `git clean`, `chmod`, `chown` |
 | `agents` | `browser`: runs multi-step browser tasks headless and reports back in writing |
-| `previews` | Local server: one window with a tab per HTML preview; Confirm answers the session |
 | `design` | Glass, the visual style for every HTML page |
+| `backup.sh` | Packs Claude Code transcripts, prompt history, plans and todos into one archive |
 
 | Skill | What it does |
 |---|---|
@@ -113,20 +124,21 @@ in vi copy mode and keeps a 10k-line history.
 | [`trending-repos`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/trending-repos) | Page with today's trending GitHub repos not seen yet |
 | [`fold-branch`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/fold-branch) | Rewrites a branch into clean commits |
 | [`jira-comment`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/jira-comment) | Drafts a Jira comment to edit and approve before posting |
-| [`previews`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/previews) | The flow for showing an HTML preview and waiting for the choice |
+| [`previews`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/previews) | Preview server and the flow for showing an HTML preview and waiting for the choice |
 | [`explain-permission`](https://github.com/emanuel36/dotfiles/tree/master/claude/skills/explain-permission) | Explains a permission prompt and how to stop it |
 
 - **At session start:** `daily-recap` fills in the last 7 days that lack a recap,
   `trending-repos` writes the day's page once, and the preview server starts.
-- **Plugins:** superpowers, code-review, frontend-design, humanizer, Atlassian,
-  Slack, rust-analyzer and clangd.
+- **Plugins:** superpowers, code-review, frontend-design, humanizer, Atlassian, Slack,
+  rust-analyzer, clangd, Apollo skills (Rust best practices) and systems-programming (Rust
+  async patterns).
 
 ## Secrets and local files
 
 - **Shell history:** encrypted with [age](https://age-encryption.org). Backup needs only
-  `secrets/recipient.txt`; restore needs `secrets/key.txt`, gitignored and kept in 1Password.
-  Past jobs (Motorola, Samsung) use the same key and are not linked.
+  `history/recipient.txt`; restore needs `history/key.txt`, gitignored and kept in 1Password.
+  Past jobs (Motorola, Samsung) sit in `history/previous-jobs/` with the same key, unlinked.
 - **Work settings:** aliases, VPN, proxy and cloud project live in `~/.zshrc.local`.
-- **Claude Code model and effort:** a git filter set by `scripts/link.sh` strips them from
+- **Claude Code model and effort:** a git filter set by `setup/link.sh` strips them from
   `settings.json` on commit.
 - **Work diary:** `diary/`, gitignored.

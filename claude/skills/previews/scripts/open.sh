@@ -3,6 +3,7 @@
 # running process. Writing a preview opens nothing; wait.py shows it in the server's window.
 
 dir=$(cd "$(dirname "$0")" && pwd)
+assets=$(cd "$dir/../assets" && pwd)
 url=http://localhost:8765
 
 # Whether pid $1 runs a preview server (pid reuse guard).
@@ -11,12 +12,12 @@ ours() {
   cmd=$(tr '\0' ' ' 2>/dev/null < "/proc/$1/cmdline") || return 1
   cmd=${cmd% }
   case "$cmd" in
-    *"$dir/serve.py"* | */claude/previews/serve.py) return 0 ;;
+    *"$dir/serve.py"* | */skills/previews/scripts/serve.py) return 0 ;;
   esac
   return 1
 }
 
-newest=$(stat -c %Y "$dir"/*.py "$dir/bar.html" "$dir/shell.html" 2>/dev/null | sort -n | tail -1)
+newest=$(stat -c %Y "$dir"/*.py "$assets"/*.html 2>/dev/null | sort -n | tail -1)
 if curl -s -o /dev/null "$url/"; then
   # A server older than /state answers it with no JSON `started`: it is stale too.
   started=$(curl -s "$url/state" | python3 -c \

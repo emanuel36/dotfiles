@@ -29,8 +29,9 @@ import tabs
 
 URL = "http://localhost:8765/"
 HERE = os.path.dirname(os.path.abspath(__file__))
-BAR = os.path.join(HERE, "bar.html")
-SHELL = os.path.join(HERE, "shell.html")
+ASSETS = os.path.join(os.path.dirname(HERE), "assets")
+BAR = os.path.join(ASSETS, "bar.html")
+SHELL = os.path.join(ASSETS, "shell.html")
 OLD_VERSION = re.compile(r"\.history/([A-Za-z0-9_-]+)/(\d+)\.html")
 POST_PATH = re.compile(r"/(show|close|dismiss|choice)/([A-Za-z0-9_-]+)")
 # A page loaded inside the window is reloaded by the window's own stream, so only a page loaded

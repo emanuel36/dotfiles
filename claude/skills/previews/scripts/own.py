@@ -4,7 +4,7 @@ reaches it.
 
 A preview belongs to the session whose tool call names its file in /tmp/previews and changed it
 in the last minute, whether the call was a Write, an Edit or a shell command, and to the session
-whose shell command runs `previews/wait.py <topic>`.
+whose shell command runs `previews/scripts/wait.py <topic>`.
 """
 
 import json
@@ -16,7 +16,7 @@ import time
 import store
 
 RECENT = 60  # Seconds since a preview changed for a call naming it to count as its writer.
-WAITER = re.compile(r"previews/wait\.py\s+['\"]?([A-Za-z0-9_-]+)['\"]?(?![^\s;&|)])")
+WAITER = re.compile(r"previews/scripts/wait\.py\s+['\"]?([A-Za-z0-9_-]+)['\"]?(?![^\s;&|)])")
 
 
 def written(tool_input, now):

@@ -40,21 +40,21 @@ wget -P ~/.local/share/fonts \
     "$media/MesloLGS%20NF%20Italic.ttf" \
     "$media/MesloLGS%20NF%20Bold%20Italic.ttf"
 
-"$repo/scripts/link.sh"
+"$repo/setup/link.sh"
 
 eval "$(fnm env --shell bash)"
 fnm install --lts
 fnm default lts-latest
 
-if [ -f "$repo/secrets/key.txt" ]; then
-    "$repo/scripts/history-restore.sh"
+if [ -f "$repo/history/key.txt" ]; then
+    "$repo/history/restore.sh"
     # Only after a restore: otherwise the weekly backup would replace the real one with a new,
     # nearly empty history
     systemctl --user daemon-reload
     systemctl --user enable --now history-backup.timer
 else
-    echo "Skipping history: copy the age key from 1Password to $repo/secrets/key.txt," \
-        "then run $repo/scripts/history-restore.sh and enable history-backup.timer"
+    echo "Skipping history: copy the age key from 1Password to $repo/history/key.txt," \
+        "then run $repo/history/restore.sh and enable history-backup.timer"
 fi
 
 chsh -s "$(command -v zsh)"

@@ -78,8 +78,8 @@ def blocks(command: str) -> bool:
 if __name__ == "__main__":
     if blocks(json.load(sys.stdin).get("tool_input", {}).get("command", "")):
         print("Do not open previews with a command. Check the page with "
-              "`sh ~/.dotfiles/claude/previews/shot.sh <topic>`, then run "
-              "`python3 ~/.dotfiles/claude/previews/wait.py <topic>` in the background; it "
+              "`sh ~/.claude/skills/previews/scripts/shot.sh <topic>`, then run "
+              "`python3 ~/.claude/skills/previews/scripts/wait.py <topic>` in the background; it "
               "shows the preview in the preview window.",
               file=sys.stderr)
         sys.exit(2)
