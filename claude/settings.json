@@ -432,7 +432,9 @@
     "humanizer@humanizer": true,
     "code-review@anthropic-plugin-directory": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
-    "clangd-lsp@claude-plugins-official": true
+    "clangd-lsp@claude-plugins-official": true,
+    "apollo-skills@claude-plugins-official": true,
+    "systems-programming@claude-code-workflows": true
   },
   "extraKnownMarketplaces": {
     "generativereality": {
@@ -451,6 +453,12 @@
       "source": {
         "source": "github",
         "repo": "blader/humanizer"
+      }
+    },
+    "claude-code-workflows": {
+      "source": {
+        "source": "github",
+        "repo": "wshobson/agents"
       }
     }
   },

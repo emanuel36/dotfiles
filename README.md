@@ -37,7 +37,8 @@ symlinks them into the home directory, so edits show up in the repository right 
 
 - **New config file:** move it into its area, add it to the map in `setup/link.sh`, run the
   script.
-- **New skill:** move it into `claude/skills/` and run `setup/link.sh`.
+- **New skill:** move it into `claude/skills/` and run `setup/link.sh`. Third-party skills come
+  as plugins listed in `claude/settings.json`, installed automatically.
 - **History backup:** a weekly systemd timer encrypts the zsh and Atuin history into `history/`,
   commits it on master and pushes when that is the only unpushed commit. Run it now with
   `systemctl --user start history-backup`; see its log with `journalctl --user -u history-backup`.
@@ -128,8 +129,9 @@ in vi copy mode and keeps a 10k-line history.
 
 - **At session start:** `daily-recap` fills in the last 7 days that lack a recap,
   `trending-repos` writes the day's page once, and the preview server starts.
-- **Plugins:** superpowers, code-review, frontend-design, humanizer, Atlassian,
-  Slack, rust-analyzer and clangd.
+- **Plugins:** superpowers, code-review, frontend-design, humanizer, Atlassian, Slack,
+  rust-analyzer, clangd, Apollo skills (Rust best practices) and systems-programming (Rust
+  async patterns).
 
 ## Secrets and local files
 
