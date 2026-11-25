@@ -45,12 +45,13 @@ symlinks them into the home directory, so edits show up in the repository right 
 
 ## Shell (zsh)
 
-Plain zsh without a framework, tuned for a fast start. A single `shell/.zshrc` holds it all in
-sections: environment and PATH, options, key bindings, completion, tools, plugins, prompt,
-aliases, functions.
+Plain zsh without a framework, tuned for a fast start. `shell/.zshrc` holds the config in
+numbered sections, in load order: startup cache, environment and PATH, options, completion,
+tools, plugins, key bindings, aliases and functions, then the prompt and local overrides. An
+index at its top explains the order; the prompt lives in `shell/prompt.zsh`.
 
-- **Prompt:** [powerlevel10k](https://github.com/romkatv/powerlevel10k), configured in the
-  `.zshrc`, with instant prompt: host, directory and git on the left (blue when there are
+- **Prompt:** [powerlevel10k](https://github.com/romkatv/powerlevel10k), configured in
+  `shell/prompt.zsh`, with instant prompt: host, directory and git on the left (blue when there are
   changes); exit code, command duration and time on the right.
 - **History:** [Atuin](https://atuin.sh), configured in `shell/atuin.toml`, kept local with no sync.
 - **Directories:** [zoxide](https://github.com/ajeetdsouza/zoxide) jumps to frequent ones;
