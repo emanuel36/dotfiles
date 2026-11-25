@@ -8,28 +8,28 @@ while read -r src dest; do
     mkdir -p "$(dirname "$HOME/$dest")"
     ln -sfn "$repo/$src" "$HOME/$dest"
 done <<'EOF'
-atuin/config.toml               .config/atuin/config.toml
 claude/CLAUDE.md                .claude/CLAUDE.md
 claude/agents                   .claude/agents
 claude/settings.json            .claude/settings.json
 claude/statusline.sh            .claude/statusline.sh
-devin/keybindings.json          .config/Devin/User/keybindings.json
-devin/settings.json             .config/Devin/User/settings.json
-ghostty/config                  .config/ghostty/config
-ghostty/github-dark             .config/ghostty/themes/github-dark
+editor/.vimrc                   .vimrc
+editor/devin/keybindings.json   .config/Devin/User/keybindings.json
+editor/devin/settings.json      .config/Devin/User/settings.json
+editor/yazi/init.lua            .config/yazi/init.lua
+editor/yazi/keymap.toml         .config/yazi/keymap.toml
+editor/yazi/package.toml        .config/yazi/package.toml
+editor/yazi/theme.toml          .config/yazi/theme.toml
+editor/yazi/yazi.toml           .config/yazi/yazi.toml
 git/.gitconfig                  .gitconfig
 git/ignore                      .config/git/ignore
-systemd/history-backup.service  .config/systemd/user/history-backup.service
-systemd/history-backup.timer    .config/systemd/user/history-backup.timer
-tmux/.tmux.conf                 .tmux.conf
-vim/.vimrc                      .vimrc
-yazi/init.lua                   .config/yazi/init.lua
-yazi/keymap.toml                .config/yazi/keymap.toml
-yazi/package.toml               .config/yazi/package.toml
-yazi/theme.toml                 .config/yazi/theme.toml
-yazi/yazi.toml                  .config/yazi/yazi.toml
-zsh/.zshenv                     .zshenv
-zsh/.zshrc                      .zshrc
+history/history-backup.service  .config/systemd/user/history-backup.service
+history/history-backup.timer    .config/systemd/user/history-backup.timer
+shell/.zshenv                   .zshenv
+shell/.zshrc                    .zshrc
+shell/atuin.toml                .config/atuin/config.toml
+terminal/.tmux.conf             .tmux.conf
+terminal/ghostty/config         .config/ghostty/config
+terminal/ghostty/github-dark    .config/ghostty/themes/github-dark
 EOF
 
 # Each user-level Claude Code skill is a directory, linked as a whole

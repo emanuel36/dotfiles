@@ -34,9 +34,9 @@ description: >-
 - **No mocks:** never hand-draw an existing UI.
 
 ## Show it
-1. Run `sh ~/.dotfiles/claude/previews/shot.sh <topic>` and read the PNG it prints. Fix a broken
-   or ugly page first. If it prints no PNG, say so in one line and do not show the preview.
-2. Run `python3 ~/.dotfiles/claude/previews/wait.py <topic>` with `run_in_background`.
+1. Run `sh ~/.claude/skills/previews/scripts/shot.sh <topic>` and read the PNG it prints. Fix a
+   broken or ugly page first. If it prints no PNG, say so in one line and do not show the preview.
+2. Run `python3 ~/.claude/skills/previews/scripts/wait.py <topic>` with `run_in_background`.
 3. End the turn without asking anything. Writing the file alone opens nothing; never open a
    preview any other way.
 

@@ -148,7 +148,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$HOME/.dotfiles/claude/previews/open.sh\" 2>/dev/null || true",
+            "command": "sh \"$HOME/.claude/skills/previews/scripts/open.sh\" 2>/dev/null || true",
             "timeout": 10
           }
         ]
@@ -182,7 +182,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$HOME/.dotfiles/claude/previews/choices.py\"",
+            "command": "python3 \"$HOME/.claude/skills/previews/scripts/choices.py\"",
             "timeout": 10
           }
         ]
@@ -194,7 +194,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$HOME/.dotfiles/claude/previews/block_open.py\"",
+            "command": "python3 \"$HOME/.claude/skills/previews/scripts/block_open.py\"",
             "timeout": 10
           }
         ]
@@ -252,7 +252,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat); case \"$input\" in *'/tmp/previews'*|*'previews/wait.py'*) printf '%s' \"$input\" | python3 \"$HOME/.dotfiles/claude/previews/own.py\";; esac; exit 0",
+            "command": "input=$(cat); case \"$input\" in *'/tmp/previews'*|*'previews/scripts/wait.py'*) printf '%s' \"$input\" | python3 \"$HOME/.claude/skills/previews/scripts/own.py\";; esac; exit 0",
             "timeout": 10
           }
         ]

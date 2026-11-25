@@ -6,7 +6,7 @@ fi
 
 # Interactive zsh config. Sections run in order, and the order matters: cached_init before
 # everything, fzf before atuin (so atuin owns ^R), plugins after completion, local overrides last.
-# First-time setup on a new machine: ~/.dotfiles/scripts/install.sh
+# First-time setup on a new machine: ~/.dotfiles/setup/install.sh
 
 ZSH_PLUGINS="$HOME/.local/share/zsh/plugins"
 ZSH_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
@@ -139,7 +139,7 @@ ZSH_AUTOSUGGEST_STRATEGY=(history)
 
 # --- Plugins -------------------------------------------------------------------------------
 
-# Cloned by scripts/install.sh. Update them with:
+# Cloned by setup/install.sh. Update them with:
 #   for p in $ZSH_PLUGINS/*/.git(:h); git -C $p pull --ff-only
 source "$ZSH_PLUGINS/zsh-autosuggestions/zsh-autosuggestions.zsh"
 source "$ZSH_PLUGINS/fzf-git/fzf-git.sh"

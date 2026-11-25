@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Encrypt ~/.zsh_history and the atuin database into the repo. Needs only the public key, so it
 # runs anywhere.
-# Usage: history-backup.sh [--commit]
+# Usage: backup.sh [--commit]
 #   --commit  for the weekly timer: skip when nothing changed since the last run, commit only the
 #             backup files on master, and push only when every unpushed commit is a backup one.
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-recipient="$repo/secrets/recipient.txt"
+recipient="$repo/history/recipient.txt"
 atuin_db="$HOME/.atuin/data/history.db"
-zsh_out="secrets/zsh_history.age"
-atuin_out="secrets/atuin_history.gz.age"
+zsh_out="history/zsh_history.age"
+atuin_out="history/atuin_history.gz.age"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/history-backup/last.sha256"
-subject="chore(secrets): update shell history backup"
+subject="chore(history): update shell history backup"
 commit=false
 [ "${1:-}" = --commit ] && commit=true
 

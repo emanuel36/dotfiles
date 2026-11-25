@@ -6,9 +6,9 @@ key.txt
 /diary/
 
 # past jobs: only the encrypted histories are versioned
-/previous-jobs/**
-!/previous-jobs/**/
-!/previous-jobs/**/*.age
+/history/previous-jobs/**
+!/history/previous-jobs/**/
+!/history/previous-jobs/**/*.age
 
 # python caches
 __pycache__/

@@ -65,14 +65,14 @@ Write the variants as JSON to `/tmp/jira-comment-<KEY>.json`:
 
 ```bash
 python3 <skill-dir>/scripts/render_editor.py /tmp/jira-comment-<KEY>.json
-sh ~/.dotfiles/claude/previews/shot.sh <topic>
+sh ~/.claude/skills/previews/scripts/shot.sh <topic>
 ```
 
 The first command writes and prints `/tmp/previews/<topic>.html`; `<topic>` is its file name
 without `.html`, `jira-<KEY>-<YYYYmmddHHMMSS>`, new for each comment. Writing it opens
 nothing. Read the PNG from `shot.sh` to check the page: Jira look, no visible Markdown (if it
 prints no PNG, say so in one line and stop). Then run
-`python3 ~/.dotfiles/claude/previews/wait.py <topic>` in the background and end the turn;
+`python3 ~/.claude/skills/previews/scripts/wait.py <topic>` in the background and end the turn;
 `wait.py` shows the preview in the preview window. The page shows each variant as Jira will
 render it; the user switches variants, edits the text in place, may add notes and presses
 **Confirm**.

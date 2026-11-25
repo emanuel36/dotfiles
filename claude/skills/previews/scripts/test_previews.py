@@ -70,17 +70,17 @@ class OwnTest(PreviewTest):
         self.assertEqual(own.written(call, time.time() + 120), [])
 
     def test_waiter_command_names_its_topic(self):
-        for command in ("python3 ~/.dotfiles/claude/previews/wait.py jira-VP-1-2026",
-                        "cd /x && python3 /h/.dotfiles/claude/previews/wait.py 'plan_2'"):
+        for command in ("python3 ~/.claude/skills/previews/scripts/wait.py jira-VP-1-2026",
+                        "cd /x && python3 /h/.claude/skills/previews/scripts/wait.py 'plan_2'"):
             self.assertEqual(own.waited({"command": command}), [command.split()[-1].strip("'")])
-        for call in ({"command": "python3 ~/.dotfiles/claude/previews/wait.py"},
-                     {"command": "rg wait.py claude/previews"},
-                     {"file_path": "/x/previews/wait.py a"}):
+        for call in ({"command": "python3 ~/.claude/skills/previews/scripts/wait.py"},
+                     {"command": "rg wait.py claude/skills/previews"},
+                     {"file_path": "/x/previews/scripts/wait.py a"}):
             self.assertEqual(own.waited(call), [], call)
 
     def test_hook_records_the_waiting_session(self):
         hook = {"session_id": "s1", "tool_name": "Bash",
-                "tool_input": {"command": "python3 ~/.dotfiles/claude/previews/wait.py a"}}
+                "tool_input": {"command": "python3 ~/.claude/skills/previews/scripts/wait.py a"}}
         with mock.patch("sys.stdin", io.StringIO(json.dumps(hook))):
             own.main()
         self.assertEqual(store.owner("a"), "s1")
