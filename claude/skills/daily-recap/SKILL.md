@@ -35,7 +35,9 @@ Write the page content in **English**. Talk to the user in their own language.
   passwords or tokens, so it stays out of the diary folder. Never copy a secret into the notes.
 - **Unattended runs**: when the request says it comes from the session-start hook, nobody is
   there to answer. Ask nothing, decide ambiguous cases with the rules below, and do not open the
-  browser.
+  browser. Bash allows only the two scripts, so run each one as a command of its own, exactly as
+  shown: no `mkdir`, `ls`, `head`, `&&`, `;` or pipes around it, or it is denied. The hook
+  already creates `/tmp/daily-recap`; read the digest with Read.
 
 ## 1. Extract the sessions
 
