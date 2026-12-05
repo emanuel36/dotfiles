@@ -10,6 +10,31 @@ from unittest import mock
 
 import render_editor
 
+TOKENS_CSS = """@import url('x.css?a=1;b=2');
+/* :root { --gone: 1; } */
+:root { --tint: blue; }
+:root.light, :root[data-theme="light"] { color-scheme: light; }
+:root:not(.light) { --x: 1; }
+:root .card, :root { --no: 1; }
+html, :root { --no: 2; }
+@media (prefers-contrast: more) { :root { --tint: navy; } }
+@media (prefers-color-scheme: dark) { :root.dark { --y: 2; } }
+@media (max-width: 600px) { .wrap { padding: 0; } }
+@media (min-width: 1px) { :root { --z: 3; } .wrap { padding: 0; } }
+.card { background: var(--card); }
+:root { --sym: url("a"); }
+"""
+# The same sample and result are in previews' test_previews.py: both skills keep the same
+# rules of glass.css.
+TOKENS_KEPT = [
+    ":root { --tint: blue; }",
+    ':root.light, :root[data-theme="light"] { color-scheme: light; }',
+    ":root:not(.light) { --x: 1; }",
+    "@media (prefers-contrast: more) {:root { --tint: navy; }}",
+    "@media (prefers-color-scheme: dark) {:root.dark { --y: 2; }}",
+    ':root { --sym: url("a"); }',
+]
+
 MARKDOWN = "**Outcome:** all <b>passed</b> & more\n\n| a | b |\n|---|---|\n| 1 | 2 |\n"
 
 
@@ -57,6 +82,33 @@ class RenderEditorTest(unittest.TestCase):
         _, page = self.render()
         for word in ("Save", "download", "fetch(", "Downloads"):
             self.assertNotIn(word, page)
+
+    def test_tokens_come_from_glass_css(self):
+        _, page = self.render()
+        glass = render_editor.GLASS.read_text()
+        self.assertNotIn("<!--__TOKENS__-->", page)
+        for name in ("--tint", "--label2", "--bg-grouped", "--r-card"):
+            value = re.search(rf"{name}:\s*([^;]+);", glass).group(1)
+            self.assertIn(f"{name}: {value};", page, name)
+        style = page.split("<style>")[1].split("</style>")[0]
+        defined = set(re.findall(r"(--[\w-]+):", style))
+        used = set(re.findall(r"var\((--[\w-]+)", style))
+        self.assertEqual(used - defined, set())
+
+    def test_tokens_keep_only_root_rules(self):
+        self.assertEqual(render_editor.tokens(TOKENS_CSS).splitlines(), TOKENS_KEPT)
+
+    def test_page_is_always_dark(self):
+        _, page = self.render()
+        self.assertIn('<html lang="en" class="dark">', page)
+        self.assertIn(":root.dark, :root[data-theme=\"dark\"] { color-scheme: dark; }", page)
+        self.assertNotIn("prefers-color-scheme", page)
+
+    def test_comment_is_one_surface(self):
+        _, page = self.render()
+        self.assertNotIn('class="card"', page)
+        self.assertNotIn("60vh", page)
+        self.assertEqual(page.count('class="jira"'), 3)
 
     def test_default_topic_is_unique_per_comment(self):
         path, _ = self.render()

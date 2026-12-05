@@ -1,84 +1,106 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><!--__TITLE__--></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/turndown/7.1.2/turndown.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/turndown-plugin-gfm@1.0.2/dist/turndown-plugin-gfm.js"></script>
 <style>
+/* Glass tokens (custom properties from claude/design/glass.css), inlined by render_editor.py */
+<!--__TOKENS__-->
+/* Page frame after iOS 26, always dark (class="dark" on <html>: the :root.dark token rule
+   outranks :root, so light-dark() takes the dark side whatever the system theme); the comment
+   itself (.jira) keeps Jira's own colours, its dark theme here, so the draft looks as it will
+   once posted. */
 :root {
-  --paper: #fcfcfb; --ink: #1b1d1f; --graphite: #6b7075; --faint: #a3a7ab; --rule: #e7e8e6;
-  --accent: #1d6b4f; --accent-soft: #e4f0ea; --warn: #9a5b14;
-  --card: #ffffff; --jira-link: #0c66e4; --jira-head: #f1f2f4; --code: #f4f5f7;
-  --sans: "Roboto", ui-sans-serif, system-ui, sans-serif;
-  --mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #16181a; --ink: #e8e9e7; --graphite: #9a9fa4; --faint: #61666b; --rule: #2a2d30;
-    --accent: #5cc49a; --accent-soft: #1b3229; --warn: #e0a656;
-    --card: #1d2023; --jira-link: #579dff; --jira-head: #25292d; --code: #25292d;
-    color-scheme: dark;
-  }
+  /* Jira light and dark themes */
+  --j-bg: light-dark(#fff, #1d2125); --j-ink: light-dark(#172b4d, #b6c2cf);
+  --j-strong: light-dark(#091e42, #dee4ea); --j-muted: light-dark(#626f86, #8c9bab);
+  --j-line: light-dark(#dcdfe4, #38414a); --j-head: light-dark(#f1f2f4, #2c333a);
+  --j-code: light-dark(#f1f2f4, #2c333a); --j-link: light-dark(#0c66e4, #579dff);
+  --j-panel: light-dark(transparent, #38414a);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); }
-.jira:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-main { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
+/* Body: 17/22, tracking from Apple's SF Pro table */
+body { margin: 0; min-height: 100vh; color: var(--label); background: var(--bg-grouped);
+  font: 400 17px/22px var(--font); letter-spacing: -0.026em; -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility; }
+main { max-width: 960px; margin: 0 auto; padding: 40px 24px 72px; }
+@media (max-width: 600px) { main { padding: 24px 16px 48px; } }
+svg { flex: none; }
 
-.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px;
-  flex-wrap: wrap; margin-bottom: 20px; }
-.key { font-family: var(--mono); font-size: 14px; color: var(--graphite); margin: 0 0 4px; }
-.key a { color: inherit; }
-h1 { font-size: 26px; line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; margin: 0; }
-.purpose { color: var(--graphite); font-size: 14px; margin: 6px 0 0; }
+.head { margin-bottom: 28px; }
+/* Ticket key: a tinted link above the Large Title (Subheadline semibold) */
+.key { display: inline-flex; align-items: center; gap: 5px; color: var(--label2);
+  font: 600 15px/20px var(--font); letter-spacing: -0.016em; text-decoration: none; }
+a.key { color: var(--tint); }
+.key svg { width: 15px; height: 15px; }
+@media (hover: hover) { a.key:hover { text-decoration: underline; } }
+/* Large Title 34/41 bold */
+h1 { font: 700 34px/41px var(--font); letter-spacing: 0.012em; margin: 4px 0 4px; }
+/* Subheadline 15/20, secondary */
+.purpose { color: var(--label2); font: 400 15px/20px var(--font); letter-spacing: -0.016em;
+  margin: 0; }
 
-.variant { margin: 0 0 4px; }
-.letter { font-family: var(--mono); color: var(--faint); margin-right: 6px; }
-.name { font-weight: 500; }
-.detail { font-size: 12px; color: var(--graphite); border: 1px solid var(--rule);
-  border-radius: 99px; padding: 0 8px; margin-left: 8px; }
-.why { font-size: 13px; color: var(--graphite); margin: 0 0 14px; }
-.label { font-size: 13px; font-weight: 500; color: var(--graphite); margin: 0 0 8px; }
-/* Approximates how Jira renders a comment. */
-.jira:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
-.jira { min-height: 60vh; padding: 16px 18px; border-radius: 8px; border: 1px solid var(--rule);
-  background: var(--card); font: 14px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif;
-  overflow-x: auto; }
+section + section { margin-top: 36px; }
+.variant { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px;
+  margin: 0 16px 8px; color: var(--label2); font: 400 15px/20px var(--font);
+  letter-spacing: -0.016em; }
+/* Headline 17/22 semibold */
+.variant .name { color: var(--label); font: 600 17px/22px var(--font); letter-spacing: -0.026em; }
+/* Neutral badge, as .badge in glass.css */
+.variant .chip { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px;
+  background: var(--fill2); color: var(--label2); font: 600 12px/16px var(--font);
+  letter-spacing: 0; white-space: nowrap; align-self: center; }
+/* Section footer below the comment: Footnote 13/18, secondary */
+.cap { display: flex; align-items: center; gap: 6px; margin: 8px 16px 0;
+  font: 400 13px/18px var(--font); letter-spacing: -0.006em; color: var(--label2); }
+.cap svg { width: 14px; height: 14px; }
+
+/* Approximates how Jira renders a comment, in Jira's own light or dark theme: one surface,
+   sized to its content; in dark, the 1px border of Jira's comment panel sets it off from the
+   black grouped background. */
+.jira { min-height: 120px; padding: 16px 20px; border-radius: var(--r-card);
+  border: 1px solid var(--j-panel);
+  background: var(--j-bg); color: var(--j-ink); letter-spacing: 0;
+  font: 14px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: auto; }
+.jira:focus { outline: 2px solid var(--tint); outline-offset: 2px; }
 .jira > :first-child { margin-top: 0; }
-.jira h1, .jira h2, .jira h3, .jira h4 { font-weight: 600; line-height: 1.3; margin: 1.2em 0 .4em; }
+.jira h1, .jira h2, .jira h3, .jira h4 { color: var(--j-strong); font-weight: 600;
+  line-height: 1.3; letter-spacing: 0; margin: 1.2em 0 .4em; }
 .jira h1 { font-size: 1.6em; } .jira h2 { font-size: 1.35em; } .jira h3 { font-size: 1.15em; }
+.jira strong, .jira b { color: var(--j-strong); }
 .jira p { margin: .6em 0; }
 .jira ul, .jira ol { padding-left: 1.6em; margin: .4em 0; }
-.jira a { color: var(--jira-link); text-decoration: none; }
-.jira code { font-family: var(--mono); font-size: .9em; background: var(--code);
+.jira a { color: var(--j-link); text-decoration: none; }
+.jira code { font-family: var(--mono); font-size: .9em; background: var(--j-code);
   padding: 1px 4px; border-radius: 3px; }
-.jira pre { background: var(--code); padding: 10px 12px; border-radius: 4px; overflow-x: auto; }
+.jira pre { background: var(--j-code); padding: 10px 12px; border-radius: 4px; overflow-x: auto; }
 .jira pre code { background: none; padding: 0; }
 .jira table { border-collapse: collapse; margin: .8em 0; }
-.jira th, .jira td { border: 1px solid var(--rule); padding: 6px 10px; text-align: left;
+.jira th, .jira td { border: 1px solid var(--j-line); padding: 6px 12px; text-align: left;
   vertical-align: top; }
-.jira th { background: var(--jira-head); font-weight: 600; }
-.jira blockquote { border-left: 2px solid var(--rule); margin: .6em 0; padding-left: 12px;
-  color: var(--graphite); }
+.jira th { background: var(--j-head); color: var(--j-strong); font-weight: 600; }
+.jira blockquote { border-left: 2px solid var(--j-line); margin: .6em 0; padding-left: 12px;
+  color: var(--j-muted); }
 .jira .raw { white-space: pre-wrap; font-family: var(--mono); font-size: 13px; }
 </style>
 </head>
 <body>
 <main>
-  <div class="head">
-    <div>
-      <p class="key"><!--__KEY__--></p>
-      <h1><!--__HEADING__--></h1>
-      <p class="purpose"><!--__PURPOSE__--></p>
-    </div>
-  </div>
+  <header class="head">
+    <!--__KEY__-->
+    <h1><!--__HEADING__--></h1>
+    <p class="purpose"><!--__PURPOSE__--></p>
+  </header>
 <!--__VARIANTS__-->
 </main>
 <script>
