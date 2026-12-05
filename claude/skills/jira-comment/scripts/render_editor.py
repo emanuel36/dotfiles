@@ -81,8 +81,7 @@ def tokens(css):
 
     Keeps every top-level rule whose selectors are all `:root`-based (`:root`, `:root.dark`,
     `:root[data-theme=dark]`, `:root:not(...)`) and every @media block made only of such
-    rules; drops comments, @import and everything else. previews/scripts/serve.py applies
-    the same rule.
+    rules; drops comments, @import and everything else.
 
     Args:
         css: The text of glass.css.
