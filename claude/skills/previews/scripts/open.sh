@@ -1,50 +1,59 @@
 #!/bin/sh
-# SessionStart hook: starts the preview server, and restarts it when its code is newer than the
-# running process. Writing a preview opens nothing; wait.py shows it in the server's window.
+# SessionStart hook: starts the preview window, and restarts it when the installed binary is
+# newer than the running process. Writing a preview opens nothing; wait.py shows it.
+# Overrides: PREVIEWS_PORT (8765), PREVIEWS_ROOT (/tmp/previews), PREVIEWS_BIN.
 
-dir=$(cd "$(dirname "$0")" && pwd)
-assets=$(cd "$dir/../assets" && pwd)
-url=http://localhost:8765
+dir=$(cd -P "$(dirname "$0")" && pwd -P)
+assets=$(cd -P "$dir/../assets" && pwd -P)
+glass=$(cd -P "$dir/../../../design" && pwd -P)/glass.css
+port=${PREVIEWS_PORT:-8765}
+root=${PREVIEWS_ROOT:-/tmp/previews}
+bin=${PREVIEWS_BIN:-$HOME/.local/bin/preview-window}
+url=http://localhost:$port
 
-# Whether pid $1 runs a preview server (pid reuse guard).
+if [ ! -x "$bin" ]; then
+  echo "preview-window is not installed; run: bash $(cd -P "$dir/../app" && pwd -P)/install.sh"
+  exit 0
+fi
+
+# Whether pid $1 runs the preview window or the old Python server (pid reuse guard).
 ours() {
   [ -n "$1" ] || return 1
   cmd=$(tr '\0' ' ' 2>/dev/null < "/proc/$1/cmdline") || return 1
   cmd=${cmd% }
   case "$cmd" in
+    preview-window | */preview-window) return 0 ;;
     *"$dir/serve.py"* | */skills/previews/scripts/serve.py) return 0 ;;
   esac
   return 1
 }
 
-newest=$(stat -c %Y "$dir"/*.py "$assets"/*.html 2>/dev/null | sort -n | tail -1)
+# The server reads shell.html on every request, so only the binary makes it stale.
+newest=$(stat -c %Y "$bin" 2>/dev/null)
 if curl -s -o /dev/null "$url/"; then
-  # A server older than /state answers it with no JSON `started`: it is stale too.
-  started=$(curl -s "$url/state" | python3 -c \
-    'import json,sys; print(int(json.load(sys.stdin)["started"]))' 2>/dev/null)
+  # A server that is not the window, or older than the binary, is stale.
+  started=$(curl -s "$url/state" | python3 -c '
+import json, sys
+s = json.load(sys.stdin)
+print(int(s["started"]) if s.get("app") == "preview-window" else "")' 2>/dev/null)
   if [ -n "$started" ] && [ -n "$newest" ] && [ "$started" -ge "$newest" ]; then
     exit 0
   fi
-  # Stale: stop the recorded pid, or the one listening on the port when an older server left
-  # no pid file, and only if it is a preview server.
-  recorded=$(cat /tmp/previews/.server.pid 2>/dev/null)
-  listening=$(ss -ltnpH 'sport = :8765' 2>/dev/null | sed -n 's/.*pid=\([0-9]*\).*/\1/p' |
+  listening=$(ss -ltnpH "sport = :$port" 2>/dev/null | sed -n 's/.*pid=\([0-9]*\).*/\1/p' |
     head -1)
-  for pid in "$recorded" "$listening"; do
-    if ours "$pid"; then
-      kill "$pid"
-      # Wait up to 5 s for the port to be free.
-      i=0
-      while [ "$i" -lt 50 ] && curl -s -o /dev/null "$url/"; do
-        sleep 0.1
-        i=$((i + 1))
-      done
-      break
-    fi
-  done
+  if ours "$listening"; then
+    kill "$listening"
+    # Wait up to 5 s for the port to be free.
+    i=0
+    while [ "$i" -lt 50 ] && curl -s -o /dev/null "$url/"; do
+      sleep 0.1
+      i=$((i + 1))
+    done
+  fi
 fi
 
-if ! curl -s -o /dev/null "$url/"; then
-  DISPLAY=${DISPLAY:-:0} setsid -f python3 "$dir/serve.py" >/dev/null 2>&1
+if [ -n "$DISPLAY" ] && ! curl -s -o /dev/null "$url/"; then
+  PREVIEWS_ASSETS=$assets PREVIEWS_GLASS=$glass PREVIEWS_PORT=$port PREVIEWS_ROOT=$root \
+    setsid -f "$bin" >/dev/null 2>&1
 fi
 exit 0

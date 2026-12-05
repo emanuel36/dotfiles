@@ -1,0 +1,13 @@
+[package]
+name = "preview-window"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+preview-server = { path = "../server" }
+serde_json = "1"
+tauri = "2.13"
+tokio = { version = "1", features = ["net"] }
+
+[build-dependencies]
+tauri-build = "2"

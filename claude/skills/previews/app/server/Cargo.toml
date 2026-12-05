@@ -1,0 +1,20 @@
+[package]
+name = "preview-server"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "preview_server"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "fs"] }
+tower-http = { version = "0.6", features = ["fs"] }
+tower = { version = "0.5", features = ["util"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+http-body-util = "0.1"
+tempfile = "3"
