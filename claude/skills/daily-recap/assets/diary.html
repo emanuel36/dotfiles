@@ -4,173 +4,176 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Work diary</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232a78d6'/%3E%3Crect x='14' y='18' width='36' height='32' rx='5' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M22 12v10M42 12v10M14 29h36' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M24 40l6 6 11-12' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0
+ 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232a78d6'/%3E%3Crect x='14' y='18'
+ width='36' height='32' rx='5' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M22
+ 12v10M42 12v10M14 29h36' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M24
+ 40l6 6 11-12' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'
+ stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 /*__GLASS__*/
-/* Diary: page layout on the Glass tokens above. */
+/* Diary: an iPadOS 26 app built from the Glass components above. Liquid Glass only on the
+   floating layer (sidebar, toolbar buttons, popover); the day sits on opaque grouped cells.
+   Only layout and the diary's own pieces (timeline, language bar, day meters) live here. */
 :root {
-  /* Activities on glass semantic colours. */
-  --act-build: var(--primary);
-  --act-review: var(--warn);
-  --act-plan: var(--violet);
-  --act-other: var(--muted);
-  /* Languages: hues apart from the activities, so no colour means both. */
-  --l1: var(--ok);
-  --l2: var(--bad);
-  --l3: color-mix(in srgb, var(--bad) 55%, var(--violet));
-  --l4: var(--accent);
-  --l5: color-mix(in srgb, var(--ok) 50%, var(--warn));
-  --l-other: var(--muted);
-  --add: color-mix(in srgb, var(--ok), var(--tint-to) var(--tint-amt));
-  --del: color-mix(in srgb, var(--bad), var(--tint-to) var(--tint-amt));
-  --col-name: 236px;
-  --col-gap: 28px;
+  /* Category hues (iOS 26 indigo, teal, cyan, mint, brown, pink) for activities, languages and
+     figures; status hues (green, orange, red, yellow, purple) stay with the status symbols.
+     Review shares indigo with the In review status, the same meaning; the other activities
+     take hues no status uses. Languages keep neighbours far apart (mint and teal read as one,
+     so teal stays out). */
+  --c1: var(--cat1, light-dark(rgb(97 85 245), rgb(109 124 255)));
+  --c2: var(--cat2, light-dark(rgb(0 195 208), rgb(0 210 224)));
+  --c3: var(--cat3, light-dark(rgb(0 192 232), rgb(60 211 254)));
+  --c4: var(--cat4, light-dark(rgb(0 200 179), rgb(0 218 195)));
+  --c5: var(--cat5, light-dark(rgb(172 127 94), rgb(183 138 102)));
+  --c6: var(--cat6, light-dark(rgb(255 45 85), rgb(255 55 95)));
+  --act-build: var(--c3);
+  --act-review: var(--c1);
+  --act-plan: var(--c5);
+  --act-other: var(--gray);
+  --l1: var(--c1);
+  --l2: var(--c4);
+  --l3: var(--c6);
+  --l4: var(--c5);
+  --l5: var(--c3);
+  --l-other: var(--gray2);
+  --side-w: 300px;
+  --col-name: 210px;
+  --col-gap: 20px;
 }
-body { padding: 0 20px 72px; -webkit-font-smoothing: antialiased; }
-h1, h2, h3, p, ul { margin: 0; }
-.num { font-variant-numeric: tabular-nums; }
-.add { color: var(--add); }
-.del { color: var(--del); }
-:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
-.tip {
-  position: fixed; pointer-events: none; z-index: 10; max-width: 320px; line-height: 1.4;
-  font-size: 13px; padding: 8px 12px; border-radius: var(--r); color: var(--fg);
-  background: var(--surface); border: 1px solid var(--line2); box-shadow: var(--shadow);
-}
+:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 8px; }
+mark { background: color-mix(in srgb, var(--yellow) 38%, transparent); color: inherit;
+  border-radius: 4px; padding: 0 2px; }
 
-/* Layout: days on the left, one day on the right. */
-.app { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; max-width: 1340px;
-  margin: 0 auto; }
-.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 22px 4px 40px 0;
-  scrollbar-width: thin; }
-.side a { color: inherit; text-decoration: none; }
-.main { padding-top: 22px; min-width: 0; }
-.daynav { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: -16px; }
-.daynav button {
-  width: 34px; height: 34px; border-radius: 50%; cursor: pointer; color: var(--fg);
-  font-size: 17px; line-height: 1; background: var(--glass); border: 1px solid var(--line2);
+/* Popover: a small glass panel anchored to a timeline mark or language segment. Hover previews
+   it with a pointer; a click, tap, Enter or Space pins it; Esc or a click elsewhere closes it. */
+[data-pop] { cursor: pointer; }
+.main [data-pop].on { box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3.5px var(--label2); }
+.pop {
+  position: fixed; pointer-events: none; z-index: 20; max-width: min(360px, calc(100vw - 16px));
+  font: 400 13px/18px var(--font); letter-spacing: -0.006em; padding: 9px 14px;
+  border-radius: 16px; color: var(--label); opacity: 0; scale: .96;
+  transition: opacity 160ms var(--ease-out), scale 160ms var(--ease-out);
 }
-.daynav button:disabled { opacity: .35; cursor: default; }
-.daynav button:not(:disabled):hover { border-color: var(--primary); color: var(--primary); }
-.search { position: sticky; top: -22px; z-index: 1; padding: 22px 0 14px; margin: -22px 0 4px;
-  background: var(--page); background-attachment: fixed; }
-.search input { padding: 8px 34px 8px 16px; }
-.search input::placeholder { color: var(--muted); }
-.search kbd { position: absolute; right: 12px; top: 31px; font: 11px var(--mono);
-  color: var(--muted); padding: 1px 5px; border-radius: 5px; background: var(--card);
-  box-shadow: none; border: 1px solid var(--line2); }
-.search input:focus + kbd, .search input:not(:placeholder-shown) + kbd { display: none; }
-.hits { font-size: 12px; color: var(--muted); margin: -4px 0 10px; }
-.empty-search { font-size: 13px; color: var(--muted); padding: 6px 0; }
-.month { font: 500 12px var(--mono); color: var(--muted); margin: 18px 0 4px; padding-left: 10px; }
-.month:first-child { margin-top: 0; }
-.side a { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px;
-  padding: 4px 10px; border-radius: var(--r); font-size: 13.5px; color: var(--muted); }
-.side a i { display: block; height: 5px; border-radius: 3px; background: var(--line2); }
-.side a:hover { color: var(--fg); background: var(--card); }
-.side a:hover i { background: var(--muted); }
-.side a.sel { color: var(--fg); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line2);
-  background: var(--glass); }
-.side a.sel i { background: linear-gradient(90deg, var(--primary), var(--accent)); }
-.side a .snip { display: block; grid-column: 1 / -1; font-size: 12px; font-weight: 400;
-  color: var(--muted); line-height: 1.35; margin: 1px 0 5px; }
-mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit;
-  border-radius: 3px; padding: 0 2px; }
+.pop.open { opacity: 1; scale: 1; }
+.pop b { display: block; font-weight: 600; }
+.pop span { color: var(--label2); }
 
-/* Header */
-header { padding: 30px 0 26px; }
-.date { font-size: clamp(30px, 5vw, 40px); }
-.kpis.figs { margin-top: 18px; }
-.figs .kpi b .del { margin-left: 8px; }
-.langs { margin-top: 20px; max-width: 720px; }
+/* Sidebar: a floating glass panel with the search field and the days as sidebar rows. */
+.side {
+  position: fixed; z-index: 6; top: 10px; left: 10px; bottom: 10px; width: var(--side-w);
+  display: flex; flex-direction: column; border-radius: var(--r-card); padding: 12px 10px 4px;
+}
+.search { position: relative; margin: 0 0 4px; }
+.search input { min-height: 40px; }
+#list { flex: 1; overflow-y: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px 12px; }
+#list::-webkit-scrollbar { display: none; }
+.side .section-header { margin: 18px 0 4px; padding: 0 12px; }
+.side .section-footer { padding: 0 12px; }
+.side .row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 44px;
+  padding: 11px 12px; border-radius: 12px; color: var(--label); text-decoration: none;
+  transition: background-color var(--dur) var(--ease-out);
+}
+.side .row > .title { flex: 1; min-width: 0; }
+.side .row .wd { color: var(--label2); }
+.side .row > .value { color: var(--label2); font-variant-numeric: tabular-nums; min-width: 1.4em;
+  text-align: right; }
+.side .row > .sub { flex-basis: 100%; font-size: 13px; line-height: 18px; color: var(--label2);
+  letter-spacing: -0.006em; margin-top: 2px; }
+/* Day meter: how busy the day was, against the busiest day. */
+.side .row .meter { flex: none; width: 64px; height: 4px; border-radius: 2px;
+  background: var(--fill2); }
+.side .row .meter i { display: block; height: 100%; border-radius: 2px; background: var(--label3); }
+@media (hover: hover) { .side .row:hover { background: var(--fill3); text-decoration: none; } }
+.side .row.sel { background: var(--fill); }
+.side .row.sel .title { font-weight: 600; }
+.side .row.sel .meter i { background: var(--tint); }
+
+/* Toolbar: previous and next day as glass circles, top right. */
+.daynav { position: fixed; top: 14px; right: 18px; z-index: 6; display: flex; gap: 10px; }
+.daynav .btn { width: 44px; padding: 0; }
+.daynav .btn::before {
+  content: ""; width: 10px; height: 17px; background: currentColor;
+  -webkit-mask: var(--sym-chevron) center / contain no-repeat;
+  mask: var(--sym-chevron) center / contain no-repeat;
+}
+.daynav .btn.prev::before { scale: -1 1; }
+.daynav .btn:disabled { background: var(--glass); color: var(--label3); }
+/* Scroll edge effect: content fades under the toolbar instead of colliding with it. */
+.edge { position: fixed; top: 0; left: 0; right: 0; height: 72px; z-index: 5; pointer-events: none;
+  background: linear-gradient(var(--bg-grouped),
+    color-mix(in srgb, var(--bg-grouped) 60%, transparent) 55%, transparent); }
+
+.main { margin-left: calc(var(--side-w) + 10px); padding: 64px 40px 80px; max-width: 1180px; }
+.main > header + .kpis { margin: 16px 0 0; }
+.main h2 { margin: 36px 0 10px; }
+.main h2 + .group > .section-header { margin-top: 0; }
+.main .section-header { display: flex; align-items: baseline; gap: 10px; margin-top: 28px; }
+.main .section-header .value { margin-left: auto; font-variant-numeric: tabular-nums;
+  white-space: nowrap; }
+.kpis.figs { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+
+/* Languages: lines changed per language as one stacked bar. */
+.langs { padding: 16px; }
 .langbar { display: flex; gap: 2px; height: 10px; }
 .langbar span:first-child { border-radius: 9999px 0 0 9999px; }
 .langbar span:last-child { border-radius: 0 9999px 9999px 0; }
-.legend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; color: var(--muted);
-  margin-top: 8px; }
-.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-.legend i.tick { width: 2px; height: 11px; border-radius: 1px; background: var(--fg);
+.langbar span:only-child { border-radius: 9999px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 400 13px/18px var(--font);
+  letter-spacing: -0.006em; color: var(--label2); margin-top: 12px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.legend i.tick { width: 2px; height: 12px; border-radius: 1px; background: var(--label);
   vertical-align: -1px; margin: 0 7px 0 3px; }
-.legend .pct { font: 11.5px var(--mono); color: var(--muted); margin-left: 4px; }
+.legend .pct { margin-left: 5px; font-variant-numeric: tabular-nums; }
 
-/* Lanes */
-.hours { position: relative; height: 18px; font: 11px var(--mono); color: var(--muted); }
+/* The day at a glance: one lane per group on a shared hour grid. */
+.day { padding: 14px 16px 16px; }
+.hours { position: relative; height: 20px; font: 400 12px/16px var(--font); color: var(--label2);
+  font-variant-numeric: tabular-nums; margin-left: calc(var(--col-name) + var(--col-gap)); }
 .hours span { position: absolute; transform: translateX(-50%); }
+.lane-row { display: grid; grid-template-columns: var(--col-name) 1fr; gap: var(--col-gap);
+  align-items: center; min-height: 32px; }
+.lane-row .label { font-size: 15px; letter-spacing: -0.016em; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.lane-row.part { min-height: 0; padding: 10px 0 2px; }
+.lane-row.part .label { font-size: 13px; color: var(--label2); }
 .lane { position: relative; height: 14px; }
-.lane .grid { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--line); }
-.lane .bar { position: absolute; top: 0; bottom: 0; border-radius: 9999px; min-width: 4px;
-  box-shadow: 0 0 0 1.5px var(--bg); }
+.lane .grid { position: absolute; top: -8px; bottom: -8px; width: .5px; background: var(--sep); }
+.lane .bar { position: absolute; top: 0; bottom: 0; border-radius: 9999px; min-width: 5px;
+  box-shadow: 0 0 0 1.5px var(--card); }
 .lane .tick { position: absolute; top: 1px; bottom: 1px; width: 2px; margin-left: -1px;
-  background: var(--fg); opacity: .7; border-radius: 1px; }
+  background: var(--label); opacity: .75; border-radius: 1px; }
+.day .legend { padding-top: 12px; border-top: .5px solid var(--sep); }
 
-/* Shared text pieces */
-.name { font-size: 16px; font-weight: 600; letter-spacing: -0.2px; line-height: 1.3; }
-.stats { font: 12.5px var(--mono); color: var(--muted); white-space: nowrap; }
-.section-name { font: 500 12px var(--mono); color: var(--muted); text-transform: uppercase;
-  letter-spacing: .06em; }
-.badge.ticket { --c: var(--fg); font-family: var(--mono); font-size: 11.5px; }
-.badge.status::before { font-size: 11px; }
-.badge.good { --c: var(--ok); }
-.badge.good::before { content: "✓"; }
-.badge.open { --c: var(--primary); }
-.badge.open::before { content: "◐"; }
-.badge.bad { --c: var(--bad); }
-.badge.bad::before { content: "!"; font-weight: 700; }
-.badge.talk { --c: var(--muted); }
-.badge.talk::before { content: "↔"; }
-.items { list-style: none; padding: 0; }
-.items li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 6px 0;
-  align-items: baseline; }
-.items li + li { border-top: 1px dashed var(--line2); }
-.items .what .badge { margin-right: 8px; vertical-align: 1px; }
-
-/* The day at a glance: a glass card. */
-.day.card { padding: 18px 22px 16px; }
-.day .row { display: grid; grid-template-columns: var(--col-name) 1fr; gap: var(--col-gap);
-  align-items: center; padding: 5px 0; }
-.day .row .label { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; }
-.day .row.section { padding: 10px 0 0; }
-.day .hours { margin-left: calc(var(--col-name) + var(--col-gap)); }
-
-/* Rows: each section is a glass card; items split by hairlines. */
-.rows { margin-top: 12px; }
-.rows .section-name { padding: 26px 0 10px 4px; }
-.rows .group.card { padding: 4px 22px; }
-.rows .item { display: grid; grid-template-columns: var(--col-name) 150px 1fr; gap: var(--col-gap);
-  padding: 14px 0; align-items: baseline; }
-.rows .item + .item { border-top: 1px solid var(--line2); }
-.rows .item .stats { text-align: right; }
-
-@media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; gap: 0; }
-  .side { position: static; height: auto; max-height: 240px; }
+@media (max-width: 900px) {
+  :root { --side-w: 0px; --col-name: 130px; --col-gap: 12px; }
+  .side { position: static; width: auto; margin: 10px; max-height: 320px; }
+  .main { margin-left: 0; padding: 12px 16px 64px; }
+  .daynav { top: auto; bottom: 18px; }
+  .edge { display: none; }
 }
-@media (max-width: 760px) {
-  :root { --col-name: 110px; --col-gap: 14px; }
-  .rows .item { grid-template-columns: 1fr; gap: 2px; }
-  .rows .item .stats { text-align: left; }
+@media (max-width: 600px) {
+  .main .list > .row { flex-wrap: wrap; gap: 4px 12px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .day .bar { animation: draw .5s cubic-bezier(.2, .7, .2, 1) both;
+  .day .bar { animation: draw .5s var(--ease-out) both;
     animation-delay: calc(var(--at) * 0.5s); transform-origin: left; }
   @keyframes draw { from { transform: scaleX(0); opacity: 0; } }
 }
-/* Glass KPI order: label above the value. */
-.kpi.fig { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
-.figs .kpi b { font-size: 24px; }
 </style>
 </head>
 <body>
 <div class="app">
-  <aside class="side" aria-label="Days">
-    <div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search the recaps"
-      autocomplete="off"><kbd>/</kbd></div>
+  <aside class="side glass" aria-label="Days">
+    <div class="search"><input id="q" type="search" placeholder="Search"
+      aria-label="Search the recaps" autocomplete="off"></div>
     <div id="list"></div>
   </aside>
+  <div class="edge" aria-hidden="true"></div>
   <main class="main" id="main"></main>
 </div>
-<div class="tip" id="tip" hidden></div>
+<div class="pop glass" id="pop" role="tooltip" hidden></div>
 <script>
 const DIARY = /*__DIARY__*/null;
 
@@ -188,11 +191,13 @@ const ACTIVITY = {
   other: {label: "Other", color: "var(--act-other)"},
 };
 
-const STATUS_KIND = {merged: "good", approved: "good", done: "good", "in review": "open",
-  "in progress": "open", blocked: "bad", discussed: "talk"};
-const ticketBadges = (list) => (list || []).map((t) => `<span class="badge ticket">${esc(t)}</span>`).join("");
-const statusBadge = (status) => status
-  ? `<span class="badge status ${STATUS_KIND[status]}">${esc(status[0].toUpperCase() + status.slice(1))}</span>` : "";
+// Recap status → the stylesheet's status symbol (.status[data-s]).
+const STATUS = {done: "done", approved: "done", merged: "merged", "in progress": "progress",
+  "in review": "review", blocked: "blocked", discussed: "discussed"};
+const status = (text) => text
+  ? `<span class="status" data-s="${STATUS[text] || "info"}">`
+    + `${esc(text[0].toUpperCase() + text.slice(1))}</span>`
+  : "";
 
 // The page of one day: its figures, languages, timeline and the items of each group.
 function dayPage(recap) {
@@ -212,7 +217,8 @@ function dayPage(recap) {
     last: sessions.map((s) => s.end).concat(slack.map((m) => m.time)).sort().at(-1),
   };
   const date = new Date(recap.date + "T12:00:00");
-  const dateText = date.toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric"});
+  const dateText = date.toLocaleDateString("en-US",
+    {weekday: "long", month: "long", day: "numeric"});
 
   // The hour grid every lane shares, so lanes line up across groups.
   const startH = totals.first ? Math.floor(minutes(totals.first) / 60) : 8;
@@ -228,23 +234,31 @@ function dayPage(recap) {
     return acc;
   }, []);
 
-  function fig(value, label) {
-    return `<div class="kpi fig"><b class="num">${value}</b><small>${label}</small></div>`;
+  // A Health-style tile: tinted label with its symbol, value with unit, optional note.
+  function fig(symbol, color, label, value, unit = "", note = "") {
+    return `<div class="kpi" style="--c:${color}"><small ${symbol}>${label}</small>
+      <b>${value}${unit ? `<span>${unit}</span>` : ""}</b>${note ? `<i>${note}</i>` : ""}</div>`;
   }
 
   function header() {
+    const span = totals.first ? minutes(totals.last) - minutes(totals.first) : 0;
     return `<header>
-      <h1 class="date">${esc(dateText)}</h1>
+        <div class="eyebrow">${date.getFullYear()} · ${plural(groups.length, "initiative")}</div>
+        <h1>${esc(dateText)}</h1>
+      </header>
       <div class="kpis figs">
-        ${fig(sessions.length, "Claude Code sessions")}
-        ${fig(`${esc(totals.first)}–${esc(totals.last)}`, "first to last activity")}
-        ${fig(`<span class="add">+${short(totals.added)}</span>`
-              + `<span class="del">−${short(totals.removed)}</span>`, "lines of code")}
-        ${fig(totals.commits, "commits")}
-        ${slack.length ? fig(slack.length, "Slack messages") : ""}
-      </div>
-      ${languages()}
-    </header>`;
+        ${fig('data-i="chart"', "var(--blue)", "Claude Code", fmt(sessions.length),
+              sessions.length === 1 ? "session" : "sessions")}
+        ${fig('data-i="calendar"', "var(--c1)", "Active",
+              `${Math.floor(span / 60)}<span>h</span> ${span % 60}`,
+              "min", `${esc(totals.first)} to ${esc(totals.last)}`)}
+        ${fig('data-i="doc"', "var(--c4)", "Lines of code", `+${short(totals.added)}`,
+              `−${short(totals.removed)}`, "Added and removed")}
+        ${fig('data-i="branch"', "var(--c5)", "Commits", fmt(totals.commits),
+              totals.commits === 1 ? "commit" : "commits")}
+        ${slack.length ? fig('data-s="discussed"', "var(--teal)", "Slack", fmt(slack.length),
+              slack.length === 1 ? "message" : "messages") : ""}
+      </div>`;
   }
 
   // Lines changed per language as one stacked bar: five named slots, the rest folded into Other.
@@ -263,27 +277,35 @@ function dayPage(recap) {
     }
     const total = parts.reduce((a, p) => a + p.n, 0);
     const pct = (n) => Math.max(1, Math.round(n / total * 100));
-    return `<div class="langs">
+    return `<span class="section-header">Lines by language</span><div class="langs card">
       <div class="langbar" role="img" aria-label="Lines changed by language">${parts.map((p) =>
-        `<span style="flex:${p.n};background:${p.color}" data-tip="${esc((p.detail || p.name) + ": " + fmt(p.n) + " lines")}"></span>`).join("")}</div>
-      <div class="legend">${parts.map((p) => `<span><i style="background:${p.color}"></i>${esc(p.name)}<span class="pct num">${pct(p.n)}%</span></span>`).join("")}</div>
+        `<span tabindex="0" style="flex:${p.n};background:${p.color}"`
+        + ` data-pop="${esc(p.detail || p.name)}"`
+        + ` data-pop-sub="${fmt(p.n)} lines · ${pct(p.n)}%"></span>`).join("")}</div>
+      <div class="legend">${parts.map((p) => `<span><i style="background:${p.color}"></i>`
+        + `${esc(p.name)}<span class="pct">${pct(p.n)}%</span></span>`).join("")}</div>
     </div>`;
   }
 
-  const grid = () => hourList.map((h) => `<span class="grid" style="left:${pos(hourAt(h))}%"></span>`).join("");
+  const grid = () => hourList.map((h) =>
+    `<span class="grid" style="left:${pos(hourAt(h))}%"></span>`).join("");
 
   // A group's lane: its sessions as bars, or for the Slack group the messages as ticks.
   function lane(g) {
     const span = (endH - startH) * 60;
     const marks = g.slack
       ? slack.map((m) => `<span class="tick" tabindex="0" style="left:${pos(m.time)}%"
-          data-tip="${esc(`${m.time} in ${m.channel}${m.topic ? ": " + m.topic : ""}`)}"></span>`)
+          data-pop="${esc(m.topic || m.channel)}"
+          data-pop-sub="${esc(`${m.time} · ${m.channel}`)}"></span>`)
       : g.sessions.flatMap((s) => {
-        const tip = `${s.title}${s.summary ? " — " + s.summary : ""} (${s.start}–${s.end}, ${ACTIVITY[s.activity].label})`;
+        const sub = `${s.start}–${s.end} · ${ACTIVITY[s.activity].label}`
+          + (s.summary ? ` · ${s.summary}` : "");
         return (s.segments || [[s.start, s.end]]).map(([from, to]) => {
           const left = pos(from), width = Math.max(pos(to) - left, 0.4);
-          return `<span class="bar" tabindex="0" style="left:${left}%;width:${width}%;background:${ACTIVITY[s.activity].color};--at:${(minutes(from) - startH * 60) / span}"
-          data-tip="${esc(tip)}"></span>`;
+          const at = (minutes(from) - startH * 60) / span;
+          return `<span class="bar" tabindex="0" style="left:${left}%;width:${width}%;`
+            + `background:${ACTIVITY[s.activity].color};--at:${at}"
+          data-pop="${esc(s.title)}" data-pop-sub="${esc(sub)}"></span>`;
         });
       });
     return `<div class="lane">${grid()}${marks.join("")}</div>`;
@@ -294,68 +316,79 @@ function dayPage(recap) {
 
   function key() {
     const used = Object.keys(ACTIVITY).filter((a) => sessions.some((s) => s.activity === a));
-    return `<div class="legend" style="margin-top:12px">${used.map((a) =>
+    return `<div class="legend">${used.map((a) =>
       `<span><i style="background:${ACTIVITY[a].color}"></i>${ACTIVITY[a].label}</span>`).join("")}
       ${slack.length ? `<span><i class="tick"></i>Slack message</span>` : ""}</div>`;
   }
 
   function stats(g) {
-    if (g.slack) return `<span class="stats num">${plural(slack.length, "message")}</span>`;
+    if (g.slack) return `<span class="value">${plural(slack.length, "message")}</span>`;
     const bits = [];
-    if (g.added || g.removed) bits.push(`<span class="add">+${short(g.added)}</span> <span class="del">−${short(g.removed)}</span>`);
+    if (g.added || g.removed) bits.push(`+${short(g.added)} −${short(g.removed)}`);
     if (g.commitCount) bits.push(plural(g.commitCount, "commit"));
-    return `<span class="stats num">${bits.join(", ")}</span>`;
+    return bits.length ? `<span class="value">${bits.join(" · ")}</span>` : "";
   }
 
-  // One line per piece of work: ticket badges, what was done, and its status.
+  // One row per piece of work: tickets and what was done, then its status.
   function items(g) {
-    return `<ul class="items">${g.items.map((it) => `<li>
-      <span class="what">${ticketBadges(it.tickets)}<span>${esc(it.text)}</span></span>${statusBadge(it.status)}</li>`).join("")}</ul>`;
+    if (!g.items.length) return "";
+    return `<div class="list grouped">${g.items.map((it) => `<div class="row">
+      <span class="title">${esc([...(it.tickets || []), it.text].join(" "))}</span>`
+      + `${status(it.status)}</div>`).join("")}</div>`;
   }
 
   function dayRows() {
     return runs.map(([section, list]) =>
-      (section ? `<div class="row section"><span class="section-name">${esc(section)}</span></div>` : "") +
-      list.map((g) => `<div class="row"><span class="label">${esc(g.name)}</span>${lane(g)}</div>`).join("")).join("");
+      (section
+        ? `<div class="lane-row part"><span class="label">${esc(section)}</span></div>` : "")
+      + list.map((g) =>
+        `<div class="lane-row"><span class="label">${esc(g.name)}</span>${lane(g)}</div>`).join(""))
+      .join("");
   }
 
   function page() {
     return `${header()}
+      <span class="section-header">Timeline</span>
       <section class="day card" aria-label="The day">${hours()}${dayRows()}${key()}</section>
-      <section class="rows">${runs.map(([section, list]) => `
-        ${section ? `<h2 class="section-name">${esc(section)}</h2>` : ""}
-        <div class="group card">${list.map((g) => `<article class="item">
-          <h3 class="name">${esc(g.name)}</h3>${stats(g)}${items(g)}
-        </article>`).join("")}</div>`).join("")}
-      </section>`;
+      ${languages()}
+      ${runs.map(([section, list]) => `
+        ${section ? `<h2>${esc(section)}</h2>` : ""}
+        ${list.map((g) => `<section class="group">
+          <h3 class="section-header">${esc(g.name)}${stats(g)}</h3>${items(g)}
+        </section>`).join("")}`).join("")}`;
   }
 
   return sessions.length || slack.length
     ? page()
-    : `<header><h1 class="date">${esc(dateText)}</h1><p class="muted" style="margin-top:8px">No Claude Code sessions or Slack messages on this day.</p></header>`;
+    : `<header><div class="eyebrow">${date.getFullYear()}</div><h1>${esc(dateText)}</h1>
+      <p class="muted">No Claude Code sessions or Slack messages on this day.</p></header>`;
 }
 
 const days = Object.keys(DIARY).sort().reverse().map((date) => DIARY[date]);
 const label = (date, opts) => new Date(date + "T12:00:00").toLocaleDateString("en-US", opts);
-const busiest = Math.max(1, ...days.map((d) => d.groups.reduce((a, g) => a + g.sessions.length, 0)));
+const busiest = Math.max(1,
+  ...days.map((d) => d.groups.reduce((a, g) => a + g.sessions.length, 0)));
 
 // Search: each day's lines of text; a query keeps the days that contain all of its words.
 const lines = Object.fromEntries(days.map((d) => [d.date, [
-  ...d.groups.flatMap((g) => [g.name, ...g.items.map((i) => [...(i.tickets || []), i.text].join(" ")),
+  ...d.groups.flatMap((g) => [g.name,
+    ...g.items.map((i) => [...(i.tickets || []), i.text].join(" ")),
     ...g.sessions.flatMap((s) => [s.title, s.summary || ""])]),
   ...(d.slack || []).flatMap((m) => [m.channel, m.topic || ""]),
 ]]));
 let terms = [];
 const matches = (d) => terms.every((t) => lines[d.date].some((l) => l.toLowerCase().includes(t)));
-const pattern = () => new RegExp(`(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+const pattern = () => new RegExp(
+  `(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
 const mark = (html) => terms.length ? html.replace(pattern(), "<mark>$1</mark>") : html;
 function snippet(d) {
   const score = (l) => terms.filter((t) => l.toLowerCase().includes(t)).length;
   const best = lines[d.date].reduce((top, l) => (score(l) > score(top) ? l : top), "");
-  return best ? `<span class="snip">${mark(esc(best))}</span>` : "";
+  return best ? `<span class="sub">${mark(esc(best))}</span>` : "";
 }
 
-let current = days.some((d) => d.date === location.hash.slice(1)) ? location.hash.slice(1) : days[0]?.date;
+let current = days.some((d) => d.date === location.hash.slice(1))
+  ? location.hash.slice(1) : days[0]?.date;
 
 function sidebar(shown) {
   const months = shown.reduce((acc, d) => {
@@ -363,21 +396,31 @@ function sidebar(shown) {
     (acc.at(-1) && acc.at(-1)[0] === m) ? acc.at(-1)[1].push(d) : acc.push([m, [d]]);
     return acc;
   }, []);
-  return (terms.length ? `<div class="hits">${plural(shown.length, "day")} found</div>` : "") +
-    (shown.length ? months.map(([m, list]) => `<div class="month">${m}</div>` + list.map((d) => {
+  const found = `<div class="section-footer">${plural(shown.length, "day")} found</div>`;
+  return (terms.length ? found : "") +
+    (shown.length ? months.map(([m, list]) => `<div class="section-header">${m}</div>`
+      + list.map((d) => {
       const n = d.groups.reduce((a, g) => a + g.sessions.length, 0);
       const sel = d.date === current;
-      return `<a href="#${d.date}" class="${sel ? "sel" : ""}" ${sel ? 'aria-current="date"' : ""}>
-        ${label(d.date, {weekday: "short", day: "numeric"})}<i style="width:${Math.max(8, n / busiest * 100)}%" title="${plural(n, "session")}"></i>
+      return `<a href="#${d.date}" class="row${sel ? " sel" : ""}"`
+        + ` ${sel ? 'aria-current="date"' : ""}>
+        <span class="title">${label(d.date, {day: "numeric"})} `
+        + `<span class="wd">${label(d.date, {weekday: "short"})}</span></span>`
+        + `<span class="meter" aria-label="${plural(n, "session")}">`
+        + `<i style="width:${Math.max(8, n / busiest * 100)}%"></i></span>`
+        + `<span class="value">${n}</span>
         ${terms.length ? snippet(d) : ""}</a>`;
-    }).join("")).join("") : `<div class="empty-search">No day mentions that. Try fewer words.</div>`);
+    }).join("")).join("")
+    : `<div class="section-footer">No day mentions that. Try fewer words.</div>`);
 }
 
 // Marks the search words inside the open day, text node by text node.
 function highlight(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const found = [];
-  while (walker.nextNode()) if (pattern().test(walker.currentNode.nodeValue)) found.push(walker.currentNode);
+  while (walker.nextNode()) {
+    if (pattern().test(walker.currentNode.nodeValue)) found.push(walker.currentNode);
+  }
   for (const node of found) {
     const span = document.createElement("span");
     span.innerHTML = mark(esc(node.nodeValue));
@@ -386,16 +429,19 @@ function highlight(root) {
 }
 
 function render() {
+  closePop();
   const main = document.getElementById("main");
   document.getElementById("list").innerHTML = sidebar(days.filter(matches));
   if (!current) {
-    main.innerHTML = `<header><h1 class="date">No recaps yet</h1></header>`;
+    main.innerHTML = `<header><h1>No recaps yet</h1></header>`;
     return;
   }
   const i = days.findIndex((d) => d.date === current);
   main.innerHTML = `<div class="daynav">
-      <button data-go="${i + 1}" aria-label="Previous day" ${i + 1 >= days.length ? "disabled" : ""}>‹</button>
-      <button data-go="${i - 1}" aria-label="Next day" ${i <= 0 ? "disabled" : ""}>›</button>
+      <button class="btn glass prev" data-go="${i + 1}" aria-label="Previous day"
+        ${i + 1 >= days.length ? "disabled" : ""}></button>
+      <button class="btn glass next" data-go="${i - 1}" aria-label="Next day"
+        ${i <= 0 ? "disabled" : ""}></button>
     </div>${dayPage(days[i])}`;
   if (terms.length) highlight(main);
   document.querySelector(".side .sel")?.scrollIntoView({block: "nearest"});
@@ -434,24 +480,67 @@ addEventListener("keydown", (e) => {
   else if (e.key === "ArrowRight") go(i - 1);
 });
 
-const tip = document.getElementById("tip");
-const showTip = (el, x, y) => {
-  tip.textContent = el.dataset.tip;
-  tip.hidden = false;
-  tip.style.left = Math.min(x + 12, innerWidth - tip.offsetWidth - 8) + "px";
-  tip.style.top = (y + 14) + "px";
-};
-document.addEventListener("pointermove", (e) => {
-  const el = e.target.closest("[data-tip]");
-  if (el) showTip(el, e.clientX, e.clientY); else tip.hidden = true;
+// Popover: hover previews it, click, tap, Enter or Space pins it, Esc or a click elsewhere
+// closes it. It sits above its mark, or below when the toolbar is in the way.
+const pop = document.getElementById("pop");
+let anchor = null, pinned = false, hoverX = null;
+function place() {
+  const r = anchor.getBoundingClientRect();
+  const x = hoverX ?? r.left + r.width / 2;
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(x - w / 2, innerWidth - w - 8)) + "px";
+  const above = r.top - h - 10;
+  pop.style.top = (above >= 72 ? above : r.bottom + 10) + "px";
+}
+function openPop(el, x = null, pin = false) {
+  if (anchor && anchor !== el) anchor.classList.remove("on");
+  anchor = el; pinned = pin; hoverX = x;
+  pop.innerHTML = `<b>${esc(el.dataset.pop)}</b><span>${esc(el.dataset.popSub || "")}</span>`;
+  pop.hidden = false;
+  el.classList.toggle("on", pin);
+  el.setAttribute("aria-describedby", "pop");
+  place();
+  requestAnimationFrame(() => pop.classList.add("open"));
+}
+function closePop() {
+  if (!anchor) return;
+  anchor.classList.remove("on");
+  anchor.removeAttribute("aria-describedby");
+  anchor = null; pinned = false;
+  pop.classList.remove("open");
+  pop.hidden = true;
+}
+document.addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "mouse" || pinned) return;
+  const el = e.target.closest("[data-pop]");
+  if (el) openPop(el, e.clientX);
+});
+document.addEventListener("pointerout", (e) => {
+  if (e.pointerType !== "mouse" || pinned || !anchor) return;
+  if (!e.relatedTarget || !anchor.contains(e.relatedTarget)) closePop();
+});
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-pop]");
+  if (!el) { if (pinned) closePop(); return; }
+  if (pinned && anchor === el) closePop(); else openPop(el, e.clientX || null, true);
 });
 document.addEventListener("focusin", (e) => {
-  const el = e.target.closest("[data-tip]");
-  if (!el) return;
-  const r = el.getBoundingClientRect();
-  showTip(el, r.left, r.bottom);
+  const el = e.target.closest("[data-pop]");
+  if (el && el.matches(":focus-visible") && !pinned) openPop(el);
 });
-document.addEventListener("focusout", () => { tip.hidden = true; });
+document.addEventListener("focusout", (e) => {
+  if (anchor && e.target === anchor && !pinned) closePop();
+});
+document.addEventListener("keydown", (e) => {
+  const el = e.target.closest?.("[data-pop]");
+  if (el && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    if (pinned && anchor === el) closePop(); else openPop(el, null, true);
+  } else if (e.key === "Escape" && anchor) closePop();
+}, true);
+addEventListener("scroll", () => { if (anchor) place(); }, {passive: true});
+addEventListener("resize", () => { if (anchor) place(); });
+addEventListener("hashchange", closePop);
 
 render();
 </script>
