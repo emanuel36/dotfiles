@@ -15,7 +15,7 @@ import urllib.request
 import choices
 import store
 
-BASE_URL = "http://localhost:8765"
+BASE_URL = f"http://localhost:{os.environ.get('PREVIEWS_PORT', '8765')}"
 POLL = 0.5
 SHOW_TIMEOUT = 10
 DEAD_AFTER = 15
