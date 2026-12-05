@@ -1,0 +1,9 @@
+# Exists for the icon and the window grouping (StartupWMClass); hidden from menus. The app
+# needs PREVIEWS_ASSETS and PREVIEWS_GLASS, so the previews skill's open.sh starts it.
+[Desktop Entry]
+Type=Application
+Name=Previews
+Exec=preview-window
+Icon=preview-window
+StartupWMClass=preview-window
+NoDisplay=true
