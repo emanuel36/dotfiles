@@ -8,6 +8,8 @@ Sources, in the order their repositories are listed:
 Usage:
   trending.py fetch            prints the unseen repositories as JSON, without recording them
   trending.py mark-seen NAME…  records owner/repo names as seen, so they never come back
+  trending.py refetch DAY      prints, in the same shape, the repositories first seen on DAY
+                               (YYYY-MM-DD), with no source, rank or stars gained that day
 
 Each fetched repository carries what the summary page shows: its source ("trendshift" or
 "github") with rank and stars gained today, the GitHub numbers (stars, forks, issues, language,
@@ -25,6 +27,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -138,7 +141,25 @@ def first_image(readme, name):
     return None
 
 
-def enrich(repo):
+def gone(error):
+    """Whether an HTTP error means GitHub no longer serves the repo, rather than "try later".
+
+    404 and 410 are deleted or private repos; 451 and a 403 whose message says the repository
+    is blocked or disabled are takedowns. Any other 403 (a primary or secondary rate limit) is
+    a failure to retry later.
+    """
+    if error.code in (404, 410, 451):
+        return True
+    if error.code != 403:
+        return False
+    try:
+        message = json.loads(error.read() or b"{}").get("message", "")
+    except (ValueError, AttributeError):
+        message = ""
+    return any(word in message.lower() for word in ("access blocked", "disabled"))
+
+
+def enrich(repo, strict=False):
     """Adds the GitHub numbers, the README and its first image to a fetched repository.
 
     Each GitHub call fails on its own, so a rate limit or a missing README leaves the repository
@@ -146,19 +167,26 @@ def enrich(repo):
 
     Args:
         repo: a repository from one of the sources, with at least "name".
+        strict: raise on any failure but a repo or README GitHub no longer serves (see
+            gone), so a rate limit or a network error is not mistaken for a missing repository.
 
     Returns:
         The same dict, with every field of the fetch output filled or null.
     """
+    def lookup(url, headers, empty):
+        try:
+            return get(url, headers)
+        except urllib.error.HTTPError as error:
+            if strict and not gone(error):
+                raise
+        except Exception:  # noqa: BLE001
+            if strict:
+                raise
+        return empty
+
     api = f"https://api.github.com/repos/{repo['name']}"
-    try:
-        info = json.loads(get(api, github_headers()))
-    except Exception:  # noqa: BLE001
-        info = {}
-    try:
-        readme = get(f"{api}/readme", github_headers("application/vnd.github.raw"))
-    except Exception:  # noqa: BLE001
-        readme = ""
+    info = json.loads(lookup(api, github_headers(), "{}"))
+    readme = lookup(f"{api}/readme", github_headers("application/vnd.github.raw"), "")
     license_id = (info.get("license") or {}).get("spdx_id")
     repo.update({
         "url": f"https://github.com/{repo['name']}",
@@ -200,15 +228,35 @@ def fetch():
             if VALID_NAME.fullmatch(repo["name"]) and repo["name"].lower() not in seen:
                 seen.add(repo["name"].lower())
                 repos.append(repo)
+    emit([enrich(repo) for repo in repos[:MAX_TABS]], len(repos[MAX_TABS:]), failed)
+
+
+def emit(repos, left_for_later, failed):
     json.dump(
-        {"repos": [enrich(repo) for repo in repos[:MAX_TABS]],
-         "left_for_later": len(repos[MAX_TABS:]), "failed": failed},
+        {"repos": repos, "left_for_later": left_for_later, "failed": failed},
         sys.stdout,
         indent=2,
         # Escaped, a Chinese README takes six times the characters Claude has to read.
         ensure_ascii=False,
     )
     print()
+
+
+def refetch(day):
+    """Prints the fetch output for the repositories the seen list dates to a past day.
+
+    Args:
+        day: the day, as YYYY-MM-DD.
+
+    Exits with an error, printing nothing, when GitHub fails for any reason but a repository
+    or README it no longer has, so a rate limit never ends up as a day of empty summaries.
+    """
+    names = sorted(name for name, seen_on in load_seen().items() if seen_on == day)
+    try:
+        repos = [enrich({"name": name}, strict=True) for name in names]
+    except Exception as error:  # noqa: BLE001
+        sys.exit(f"Could not look the repositories up, try again later: {error!r}")
+    emit(repos, 0, [])
 
 
 def mark_seen(names):
@@ -228,5 +276,8 @@ if __name__ == "__main__":
         fetch()
     elif sys.argv[1:2] == ["mark-seen"] and sys.argv[2:]:
         mark_seen(sys.argv[2:])
+    elif sys.argv[1:2] == ["refetch"] and len(sys.argv) == 3 and re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}", sys.argv[2]):
+        refetch(sys.argv[2])
     else:
         sys.exit(__doc__)

@@ -1,6 +1,7 @@
 """Tests for render_page.py: merging, validation, rendering, opening and marking seen."""
 
 import contextlib
+import datetime
 import io
 import json
 import os
@@ -56,6 +57,18 @@ class MergeTest(unittest.TestCase):
                          {"old/one", "n/n"})
         self.assertEqual(names(render_page.merge([repo("n/n")], {}, TODAY, yesterday)), {"n/n"})
 
+    def test_merge_records_failures_and_rebuilt(self):
+        page = render_page.merge([repo("a/a")], {}, TODAY, None, rebuilt=True,
+                                 failed=["trendshift: timeout"], left_for_later=2)
+        self.assertEqual((page["rebuilt"], page["failed"], page["left_for_later"]),
+                         (True, ["trendshift: timeout"], 2))
+
+    def test_merge_same_day_keeps_latest_failures(self):
+        first = render_page.merge([repo("a/a")], {}, TODAY, None, failed=["x"])
+        page = render_page.merge([repo("b/b")], {}, TODAY, first, failed=["y"])
+        self.assertEqual(page["failed"], ["y"])
+        self.assertFalse(page["rebuilt"])
+
     def test_rejects_unknown_repo_and_bad_maturity(self):
         for summaries in ({"x/x": SUMMARY}, {"a/a": {**SUMMARY, "maturity": "alpha"}},
                           {"a/a": {**SUMMARY, "what": ""}}, {"a/a": "texto"}, ["a/a"]):
@@ -70,13 +83,14 @@ class MainTest(unittest.TestCase):
         state = root / "state"
         self.seen = state / "seen.json"
         # trending.py resolves its state paths at import, so they are patched on the module.
-        for patcher in (mock.patch.dict(os.environ, {"TRENDING_WORKDIR": str(root / "work")}),
+        self.history = root / "history"
+        for patcher in (mock.patch.dict(os.environ, {"TRENDING_HISTORY": str(self.history)}),
                         mock.patch.object(trending, "STATE", state),
                         mock.patch.object(trending, "SEEN", self.seen)):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.addCleanup(self.tmp.cleanup)
-        self.page = root / "work" / "today.html"
+        self.page = self.history / "index.html"
         self.repos_file = root / "repos.json"
         self.summaries_file = root / "summaries.json"
         self.write([repo("a/a"), repo("b/b")], {"a/a": SUMMARY})
@@ -122,7 +136,70 @@ class MainTest(unittest.TestCase):
         self.run_main()
         self.assertEqual(set(json.loads(self.seen.read_text())), {"a/a", "b/b"})
 
-    def test_open_without_todays_page_fails(self):
+    def test_today_run_writes_day_file_and_index(self):
+        self.run_main()
+        day = json.loads((self.history / f"{datetime.date.today()}.json").read_text())
+        self.assertEqual({r["name"] for r in day["repos"]}, {"a/a", "b/b"})
+        self.assertFalse(day["rebuilt"])
+        self.assertTrue(self.page.exists())
+
+    def test_today_run_records_fetch_failures(self):
+        self.repos_file.write_text(json.dumps({"repos": [repo("a/a")], "left_for_later": 3,
+                                               "failed": ["trendshift: timeout"]}))
+        self.run_main()
+        day = json.loads((self.history / f"{datetime.date.today()}.json").read_text())
+        self.assertEqual((day["failed"], day["left_for_later"]), (["trendshift: timeout"], 3))
+
+    def test_day_run_is_rebuilt_and_marks_nothing(self):
+        with (mock.patch("render_page.open_page") as opened,
+              contextlib.redirect_stdout(io.StringIO())):
+            render_page.main(["--day", "2026-11-02", str(self.repos_file),
+                              str(self.summaries_file)])
+        opened.assert_not_called()
+        self.assertTrue(json.loads((self.history / "2026-11-02.json").read_text())["rebuilt"])
+        self.assertTrue(self.page.exists())
+        self.assertFalse(self.seen.exists())
+
+    def test_day_run_rejects_bad_date(self):
+        with self.assertRaises(SystemExit):
+            render_page.main(["--day", "ontem", str(self.repos_file), str(self.summaries_file)])
+
+    def test_index_holds_every_day_newest_first(self):
+        for day in ("2026-11-02", "2026-11-04", "2026-11-03"):
+            render_page.save_day(render_page.merge([repo("a/a")], {}, day, None))
+        html = render_page.build_index().read_text()
+        self.assertLess(html.index('"2026-11-04"'), html.index('"2026-11-03"'))
+        self.assertLess(html.index('"2026-11-03"'), html.index('"2026-11-02"'))
+
+    def test_index_tolerates_minimal_day(self):
+        self.history.mkdir(parents=True)
+        (self.history / "2026-11-02.json").write_text('{"date": "2026-11-02", "repos": []}')
+        self.assertTrue(render_page.build_index().exists())
+
+    def test_index_skips_malformed_days(self):
+        self.history.mkdir(parents=True)
+        (self.history / "2026-11-02.json").write_text("[]")
+        (self.history / "2026-10-30.json").write_text('{"date": "2026-10-30"}')
+        render_page.save_day(render_page.merge([repo("a/a")], {}, "2026-11-04", None))
+        html = render_page.build_index().read_text()
+        self.assertIn('"2026-11-04"', html)
+        self.assertNotIn('"2026-10-30"', html)
+
+    def test_writes_replace_files_atomically(self):
+        with mock.patch("render_page.os.replace", wraps=os.replace) as replace:
+            day = render_page.save_day(render_page.merge([repo("a/a")], {}, TODAY, None))
+            index = render_page.build_index()
+        self.assertEqual([call.args[1] for call in replace.call_args_list], [day, index])
+        self.assertEqual(sorted(p.name for p in self.history.iterdir()),
+                         [f"{TODAY}.json", "index.html"])
+
+    def test_rebuild_writes_index(self):
+        render_page.save_day(render_page.merge([repo("a/a")], {}, TODAY, None))
+        with contextlib.redirect_stdout(io.StringIO()):
+            render_page.main(["--rebuild"])
+        self.assertTrue(self.page.exists())
+
+    def test_open_without_any_day_fails(self):
         with self.assertRaises(SystemExit):
             render_page.main(["--open"])
 

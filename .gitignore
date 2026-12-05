@@ -4,6 +4,8 @@ key.txt
 
 # work diary: recaps hold work content
 /diary/
+# trending history: one file per day and the rebuilt page
+/trending/
 
 # past jobs: only the encrypted histories are versioned
 /history/previous-jobs/**
