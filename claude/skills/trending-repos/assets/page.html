@@ -107,7 +107,8 @@ viewBox='0 0 24 24'><path d='M12 2.6l2.75 6.05 6.6.72-4.92 4.46 1.37 6.5L12 17.0
   <div id="list"></div>
 </main>
 <script>
-const PAGE = /*__DATA__*/null;
+const DAYS = /*__DAYS__*/null;
+const PAGE = DAYS[0];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
