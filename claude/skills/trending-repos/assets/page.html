@@ -3,31 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Em alta hoje</title>
+<title>Em alta</title>
 <style>
 /*__GLASS__*/
 
-/* iOS list screen: large title, segmented filter, inset grouped list of repos */
-[hidden] { display: none !important; }
-.wrap { max-width: 940px; padding-top: 72px; }
-.tabs { margin: 14px 0 6px; }
-
-/* floating layer: scroll-edge fade and the inline title */
-.bar {
-  position: fixed; z-index: 10; inset: 0 0 auto; pointer-events: none;
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 0;
-}
-.bar::before {
-  content: ""; position: absolute; inset: 0 0 -32px; z-index: -1;
-  background: linear-gradient(color-mix(in srgb, var(--bg) 88%, transparent), transparent);
-}
-.bar-in { position: relative; max-width: 884px; margin: 0 auto; display: flex;
-  align-items: center; justify-content: flex-end; min-height: 34px; }
-.bar .ttl { position: absolute; left: 50%; translate: -50% -4px; opacity: 0;
-  font: 600 17px/22px var(--font); transition: opacity var(--dur) var(--ease-out),
-  translate var(--dur) var(--ease-out); }
-.bar.scrolled .ttl { opacity: 1; translate: -50% 0; }
+:root { --side-w: 270px; }
+body { background: var(--bg-grouped); }
 .btn svg { width: 15px; height: 15px; flex: none; }
+
+/* Sidebar (as in the work diary): search, Favoritos and the days, grouped by month. It starts
+   collapsed behind a glass button and slides in over the content, which stays centred. */
+.side {
+  position: fixed; z-index: 6; top: 10px; left: 10px; bottom: 10px; width: var(--side-w);
+  display: flex; flex-direction: column; border-radius: var(--r-card); padding: 62px 8px 4px;
+  transform: translateX(calc(-100% - 24px)); transition: transform var(--dur) var(--ease-out);
+}
+body.side-open .side { transform: none; }
+.scrim { position: fixed; inset: 0; z-index: 5; background: rgb(0 0 0 / .35); opacity: 0;
+  pointer-events: none; transition: opacity var(--dur) var(--ease-out); }
+body.side-open .scrim { opacity: 1; pointer-events: auto; }
+.toggle { position: fixed; top: 18px; left: 18px; z-index: 7; width: 44px; height: 44px;
+  padding: 0; display: grid; place-items: center; }
+.toggle svg { width: 20px; height: 20px; }
+.search { margin: 0 0 4px; }
+.search input { min-height: 34px; font-size: 15px; }
+#days { flex: 1; overflow-y: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px 12px; }
+#days::-webkit-scrollbar { display: none; }
+.side .section-header { margin: 12px 0 2px; padding: 0 10px; font-size: 12px; }
+.side .section-footer { padding: 0 10px; }
+.side .row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 30px;
+  padding: 5px 10px; border-radius: 9px; font-size: 15px; line-height: 20px;
+  color: var(--label); text-decoration: none;
+  transition: background-color var(--dur) var(--ease-out);
+}
+.side .row > .title { flex: 1; min-width: 0; }
+.side .row .wd { color: var(--label2); }
+.side .row > .value { color: var(--label2); font-variant-numeric: tabular-nums; min-width: 1.4em;
+  text-align: right; font-size: 13px; }
+.side .row > .sub { flex-basis: 100%; font-size: 13px; line-height: 18px; color: var(--label2);
+  margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side .row .meter { flex: none; width: 40px; height: 3px; border-radius: 2px;
+  background: var(--fill2); }
+.side .row .meter i { display: block; height: 100%; border-radius: 2px; background: var(--label3); }
+.side .row .ic { color: var(--yellow); }
+@media (hover: hover) { .side .row:hover { background: var(--fill3); text-decoration: none; } }
+.side .row.sel { background: var(--fill); }
+.side .row.sel .title { font-weight: 600; }
+.side .row.sel .meter i { background: var(--tint); }
+
+.main { margin: 0 auto; padding: 72px 40px 80px; max-width: 980px; }
+.lead { margin: 6px 0 0; color: var(--label2); }
+.lead .fail { color: var(--orange); }
+
+/* Languages: one stacked bar; a segment or legend item filters the list to that language. */
+.lang { margin: 18px 0 16px; padding: 14px 16px; border-radius: var(--r-card);
+  background: var(--card); }
+.lang header { display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 10px; }
+.lang h3 { margin: 0; font: 600 13px/18px var(--font); color: var(--label2); }
+.lang .clear { font-size: 13px; color: var(--tint); background: none; border: 0; padding: 0;
+  cursor: pointer; }
+.langbar { display: flex; gap: 2px; height: 10px; }
+.langbar button { border: 0; padding: 0; cursor: pointer; min-width: 4px;
+  transition: opacity var(--dur) var(--ease-out); }
+.langbar button:first-child { border-radius: 9999px 0 0 9999px; }
+.langbar button:last-child { border-radius: 0 9999px 9999px 0; }
+.langbar button:only-child { border-radius: 9999px; }
+.lang.filtered .langbar button:not(.on) { opacity: .25; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 10px 0 0 -8px; }
+.legend button { font: 400 13px/18px var(--font); color: var(--label2); background: none;
+  border: 0; padding: 2px 8px; border-radius: 8px; cursor: pointer; }
+.legend button i { display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  margin-right: 6px; }
+@media (hover: hover) { .legend button:hover { background: var(--fill3); } }
+.legend button.on { background: var(--fill); color: var(--label); }
+.empty { color: var(--label2); }
+
+/* Favourite toggle at the end of each row. */
+.fav { flex: none; width: 28px; height: 28px; border: 0; padding: 0; cursor: pointer;
+  background: var(--label3); -webkit-mask: var(--sym-star, var(--star)) center / 18px no-repeat;
+  mask: var(--sym-star, var(--star)) center / 18px no-repeat; --star: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2.6l2.75 6.05 6.6.72\
+-4.92 4.46 1.37 6.5L12 17.02l-5.8 3.31 1.37-6.5-4.92-4.46 6.6-.72z'/></svg>"); }
+.fav[aria-pressed="true"] { background: var(--yellow); }
+
+@media (max-width: 900px) {
+  .main { padding: 72px 16px 64px; }
+}
 
 /* each repo is a one-row list; closed neighbours join into one grouped surface and an open
    repo splits off as its own card */
@@ -96,19 +159,31 @@ viewBox='0 0 24 24'><path d='M12 2.6l2.75 6.05 6.6.72-4.92 4.46 1.37 6.5L12 17.0
 </style>
 </head>
 <body>
-<header class="bar" id="nav"><div class="bar-in">
-  <span class="ttl">Em alta hoje</span>
-</div></header>
-<main class="wrap">
-  <div class="eyebrow" id="when"></div>
-  <h1 id="title">Em alta hoje</h1>
-  <div class="tabs" id="filter" role="tablist"></div>
-  <span class="section-header" id="counts"></span>
-  <div id="list"></div>
-</main>
+<button class="btn glass toggle" id="toggle" type="button" aria-label="Dias"
+  aria-controls="side" aria-expanded="false"><svg viewBox="0 0 20 20" fill="none"
+  stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/>
+  <path d="M8 3.5v13"/></svg></button>
+<div class="scrim" id="scrim"></div>
+<aside class="side glass" id="side" aria-label="Dias">
+  <div class="search"><input id="q" type="search" placeholder="Buscar repositório ou resumo"
+    autocomplete="off"></div>
+  <nav id="days"></nav>
+</aside>
+<main class="main" id="main"></main>
 <script>
 const DAYS = /*__DAYS__*/null;
-const PAGE = DAYS[0];
+const OTHER = "Outra";
+const COLORS = ["--blue", "--green", "--orange", "--pink", "--teal", "--indigo", "--yellow",
+                "--red", "--purple", "--mint"];
+
+// Favourites live in this browser only; storage can be blocked, so every access is guarded.
+const FAV_KEY = "trending-favs";
+const favs = new Set((() => {
+  try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch { return []; }
+})());
+function saveFavs() {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch { /* not kept */ }
+}
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -116,9 +191,11 @@ const short = (n) => n == null ? "—"
   : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
 const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
 const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : null;
-// Show HN and Novo no GitHub were dropped as sources, but today's page may still hold them.
+// Show HN and Novo no GitHub were dropped as sources, but older days may still hold them.
 const SOURCE = {trendshift: "Trendshift", github: "GitHub Trending", show_hn: "Show HN",
                 new: "Novo no GitHub"};
+// fetch() names a failed source by its function, as "trendshift: <error>".
+const FAILED = {trendshift: "Trendshift", github_trending: "GitHub Trending"};
 
 const SVG = {
   out: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"'
@@ -162,7 +239,8 @@ function row(r, i) {
   const home = safeUrl(r.homepage);
   const facts = [r.language, r.license, s && s.maturity, r.pushed && `commit ${ago(r.pushed)}`]
     .filter(Boolean).map(esc).join("<b>·</b>");
-  return `<details class="list grouped repo" data-source="${esc(r.source)}">
+  const fav = favs.has(r.name);
+  return `<details class="list grouped repo" data-lang="${esc(r.language || OTHER)}">
     <summary class="row">
       <span class="rank">${i + 1}</span>${thumb(r)}
       <span class="title"><a class="name" href="${gh}" target="_blank" rel="noopener">`
@@ -170,6 +248,8 @@ function row(r, i) {
         <span class="sub">${esc(first)}</span></span>
       <span class="value"><span><i class="star" aria-label="estrelas"></i>${short(r.stars)}</span>`
         + `${growth(r) ? `<small>${esc(growth(r))}</small>` : ""}</span>
+      <button class="fav" type="button" data-name="${esc(r.name)}" aria-label="Favoritar"`
+        + ` aria-pressed="${fav}"></button>
       <span class="chev"></span>
     </summary>
     <div class="detail"><p class="what">${esc(what)}</p>
@@ -183,20 +263,97 @@ function row(r, i) {
       </div></div></details>`;
 }
 
-const date = new Date(PAGE.date + "T12:00:00");
-const when = date.toLocaleDateString("pt-BR", {weekday: "long", day: "numeric", month: "long"});
-const counts = {};
-PAGE.repos.forEach((r) => counts[r.source] = (counts[r.source] || 0) + 1);
-const sources = Object.keys(counts).sort((a, b) =>
-  (Object.keys(SOURCE).indexOf(a) + 1 || 99) - (Object.keys(SOURCE).indexOf(b) + 1 || 99));
-document.getElementById("when").textContent = cap(when);
-document.getElementById("counts").textContent = [`${PAGE.repos.length} repositórios`,
-  ...sources.map((k) => `${counts[k]} ${SOURCE[k] || k}`)].join(" · ");
 
-const list = document.getElementById("list");
-list.innerHTML = PAGE.repos.map(row).join("");
-const items = [...list.querySelectorAll("details.repo")];
+const at = (iso) => new Date(iso + "T12:00:00");
+const fmt = (iso, opts) => at(iso).toLocaleDateString("pt-BR", opts);
+const localToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-`
+    + String(d.getDate()).padStart(2, "0");
+};
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const busiest = Math.max(1, ...DAYS.map((d) => d.repos.length));
 
+// Search: a query keeps the days where every word is in some repo's name or summary.
+const texts = Object.fromEntries(DAYS.map((d) => [d.date, d.repos.map((r) =>
+  [r.name, r.description || "", r.summary ? r.summary.what : ""].join(" "))]));
+let terms = [];
+const hit = (t) => terms.every((w) => t.toLowerCase().includes(w));
+const matches = (d) => terms.every((w) => texts[d.date].some((t) => t.toLowerCase().includes(w)));
+function snippet(d) {
+  const r = d.repos.find((x, i) => hit(texts[d.date][i]))
+    || d.repos.find((x, i) => terms.some((w) => texts[d.date][i].toLowerCase().includes(w)));
+  return r ? `<span class="sub">${esc(r.name)}</span>` : "";
+}
+
+let current = null;
+let lang = "";
+
+function sidebar() {
+  const shown = DAYS.filter(matches);
+  const months = [];
+  for (const d of shown) {
+    const m = cap(fmt(d.date, {month: "long", year: "numeric"}));
+    if (months.at(-1)?.[0] !== m) months.push([m, []]);
+    months.at(-1)[1].push(d);
+  }
+  const onFavs = current === "favoritos";
+  const favRow = `<a href="#favoritos" class="row${onFavs ? " sel" : ""}"`
+    + `${onFavs ? ' aria-current="page"' : ""}>`
+    + `<span class="ic" aria-hidden="true">★</span><span class="title">Favoritos</span>`
+    + `<span class="value">${favs.size}</span></a>`;
+  const found = terms.length && shown.length
+    ? `<div class="section-footer">${plural(shown.length, "dia encontrado",
+      "dias encontrados")}</div>` : "";
+  const none = `<div class="section-footer">Nenhum dia menciona isso.</div>`;
+  return favRow + found + (shown.length ? months.map(([m, list]) =>
+    `<div class="section-header">${esc(m)}</div>` + list.map((d) => {
+      const n = d.repos.length, sel = d.date === current;
+      return `<a href="#${d.date}" class="row${sel ? " sel" : ""}"`
+        + `${sel ? ' aria-current="date"' : ""}><span class="title">${+d.date.slice(8)} `
+        + `<span class="wd">${esc(fmt(d.date, {weekday: "short"}).replace(".", ""))}</span>`
+        + `</span><span class="meter" aria-hidden="true"><i style="width:`
+        + `${Math.max(8, n / busiest * 100)}%"></i></span><span class="value">${n}</span>`
+        + `${terms.length ? snippet(d) : ""}</a>`;
+    }).join("")).join("") : (terms.length ? none : ""));
+}
+
+function lead(d) {
+  const n = d.repos.length;
+  if (d.rebuilt) return `${plural(n, "repositório", "repositórios")} · refeito depois, sem`
+    + ` fonte nem ranking do dia`;
+  const counts = {};
+  d.repos.forEach((r) => { if (r.source) counts[r.source] = (counts[r.source] || 0) + 1; });
+  const keys = Object.keys(counts);
+  const sources = keys.length === 1 ? [`todos do ${SOURCE[keys[0]] || keys[0]}`]
+    : keys.map((k) => `${counts[k]} do ${SOURCE[k] || k}`);
+  const failed = (d.failed || []).map((f) => {
+    const key = f.split(":")[0].trim();
+    return `<span class="fail">${esc(FAILED[key] || key)} falhou</span>`;
+  });
+  return [esc(plural(n, "repositório novo", "repositórios novos")), ...sources.map(esc),
+    ...failed].join(" · ");
+}
+
+function langPanel(repos) {
+  if (!repos.length) return "";
+  const counts = {};
+  repos.forEach((r) => { const k = r.language || OTHER; counts[k] = (counts[k] || 0) + 1; });
+  const langs = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const color = (i) => `var(${COLORS[i % COLORS.length]})`;
+  const on = (k) => k === lang ? " on" : "";
+  return `<section class="lang${lang ? " filtered" : ""}" aria-label="Linguagens">
+    <header><h3>Linguagens</h3><button class="clear" type="button" data-lang=""`
+      + `${lang ? "" : " hidden"}>Mostrar todas</button></header>
+    <div class="langbar">${langs.map(([k, v], i) => `<button type="button" class="${on(k)}"`
+      + ` data-lang="${esc(k)}" title="${esc(k)}: ${v}" aria-label="${esc(k)}"`
+      + ` style="flex:${v};background:${color(i)}"></button>`).join("")}</div>
+    <div class="legend">${langs.map(([k, v], i) => `<button type="button" class="${on(k)}"`
+      + ` data-lang="${esc(k)}" aria-pressed="${k === lang}"><i style="background:${color(i)}">`
+      + `</i>${esc(k)} ${v}</button>`).join("")}</div></section>`;
+}
+
+let items = [];
 // Rounds the cells around each open repo, so the open one reads as its own card.
 function shape() {
   const shown = items.filter((d) => !d.hidden);
@@ -208,30 +365,98 @@ function shape() {
     d.classList.toggle("after-open", !d.open && !!shown[i - 1]?.open);
   });
 }
-items.forEach((d) => d.addEventListener("toggle", shape));
 
-// The segmented control filters by source; hidden only when there is one source.
-const filter = document.getElementById("filter");
-if (sources.length > 1) {
-  filter.innerHTML = [["", "Todos"], ...sources.map((k) => [k, SOURCE[k] || k])]
-    .map(([k, label], i) => `<button type="button" role="tab" data-k="${esc(k)}"`
-      + ` aria-selected="${i === 0}">${esc(label)}</button>`).join("");
-  filter.addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    filter.querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", x === b));
-    items.forEach((d) => d.hidden = !!b.dataset.k && d.dataset.source !== b.dataset.k);
-    shape();
-  });
-} else {
-  filter.hidden = true;
+function applyLang() {
+  items.forEach((d) => d.hidden = !!lang && d.dataset.lang !== lang);
+  shape();
 }
 
-// The inline title in the bar appears once the large title scrolls away.
-new IntersectionObserver(([e]) => document.getElementById("nav").classList
-  .toggle("scrolled", !e.isIntersecting), {rootMargin: "-60px 0px 0px 0px"})
-  .observe(document.getElementById("title"));
-shape();
+function favourites() {
+  const seen = new Set();
+  return DAYS.flatMap((d) => d.repos).filter((r) =>
+    favs.has(r.name) && !seen.has(r.name) && seen.add(r.name));
+}
+
+function render() {
+  const main = document.getElementById("main");
+  document.getElementById("days").innerHTML = sidebar();
+  let repos, header;
+  if (current === "favoritos") {
+    repos = favourites();
+    header = `<h1>Favoritos</h1><p class="lead">${esc(plural(repos.length,
+      "repositório favorito", "repositórios favoritos"))}</p>`;
+  } else {
+    const d = DAYS.find((x) => x.date === current);
+    if (!d) {
+      main.innerHTML = `<h1>Em alta</h1><p class="lead">Nenhum dia salvo ainda.</p>`;
+      return;
+    }
+    repos = d.repos;
+    header = `<div class="eyebrow">${esc(cap(fmt(d.date,
+      {weekday: "long", day: "numeric", month: "long"})))}</div>`
+      + `<h1>${d.date === localToday() ? "Em alta hoje"
+        : esc(fmt(d.date, {day: "numeric", month: "long"}))}</h1>`
+      + `<p class="lead">${lead(d)}</p>`;
+  }
+  main.innerHTML = header + langPanel(repos)
+    + (repos.length ? `<div id="list">${repos.map(row).join("")}</div>`
+      : `<p class="empty">${current === "favoritos" ? "Nenhum favorito ainda."
+        : "Nenhum repositório neste dia."}</p>`);
+  items = [...main.querySelectorAll("details.repo")];
+  items.forEach((d) => d.addEventListener("toggle", shape));
+  applyLang();
+}
+
+function route() {
+  const hash = decodeURIComponent(location.hash.slice(1));
+  const next = hash === "favoritos" || DAYS.some((d) => d.date === hash) ? hash
+    : DAYS[0]?.date ?? null;
+  if (next !== current) lang = "";
+  current = next;
+  render();
+  window.scrollTo(0, 0);
+}
+
+document.getElementById("main").addEventListener("click", (e) => {
+  const star = e.target.closest("button.fav");
+  if (star) {
+    // The star sits inside the row's <summary>: it must not open or close the repo.
+    e.preventDefault();
+    e.stopPropagation();
+    const name = star.dataset.name;
+    favs.has(name) ? favs.delete(name) : favs.add(name);
+    saveFavs();
+    star.setAttribute("aria-pressed", favs.has(name));
+    document.getElementById("days").innerHTML = sidebar();
+    return;
+  }
+  const pick = e.target.closest(".lang [data-lang]");
+  if (!pick) return;
+  lang = pick.dataset.lang === lang ? "" : pick.dataset.lang;
+  const panel = e.target.closest(".lang");
+  panel.outerHTML = langPanel(current === "favoritos" ? favourites()
+    : DAYS.find((x) => x.date === current).repos);
+  applyLang();
+});
+
+document.getElementById("q").addEventListener("input", (e) => {
+  terms = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+  document.getElementById("days").innerHTML = sidebar();
+});
+
+// The sidebar opens over the content and closes on a pick, a click outside or Escape.
+function setSide(open) {
+  document.body.classList.toggle("side-open", open);
+  document.getElementById("toggle").setAttribute("aria-expanded", open);
+  if (open) document.getElementById("q").focus({preventScroll: true});
+}
+document.getElementById("toggle").addEventListener("click",
+  () => setSide(!document.body.classList.contains("side-open")));
+document.getElementById("scrim").addEventListener("click", () => setSide(false));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setSide(false); });
+
+window.addEventListener("hashchange", () => { setSide(false); route(); });
+route();
 </script>
 </body>
 </html>

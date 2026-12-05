@@ -203,7 +203,7 @@ Behaviour (approved preview "Com linha de resumo"):
   `N repositórios novos · <sources joined by " · ">`, then `<span class="fail">Trendshift
   falhou</span>` per failed source (orange, `var(--orange)`; name from the text before `:`,
   `trendshift`→Trendshift, `github_trending`→GitHub Trending). Rebuilt day:
-  `N repositórios · refeito depois, sem fonte nem posição`.
+  `N repositórios · refeito depois, sem fonte nem ranking do dia`.
 - **Languages panel:** `.panel.lang` full list width; stacked bar + legend `Python 3`; null
   language as `Outra`; click on a segment or legend item filters the list to that language,
   second click or `Mostrar todas` clears; filter resets on day change. Hidden when the list is
