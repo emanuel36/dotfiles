@@ -1,135 +1,400 @@
 <!doctype html>
-<!-- The preview window served at / by serve.py: one tab per open topic, each showing its
-     preview in an iframe. The server owns the tabs; this page follows /events?shell=1, which
-     also reloads a tab whose preview changed, so the iframes hold no stream of their own.
-     Chrome closes a window from script only while its history has one entry, and iframe
-     navigations add entries, so tabs reload with location.replace. -->
+<!-- The preview window page, served at / by the preview-window app under the system title bar.
+     An always-visible glass sidebar on the left lists the open previews, the variants of the
+     selected one with their key hints, the notes and Confirmar; each open preview fills the
+     rest in its own same-origin iframe. The page polls /state for the tabs and reloads a
+     preview whose file changed. It reads and switches the [data-variant] blocks inside the
+     iframe and posts the choice itself. -->
+<html class="dark" lang="pt-BR">
 <meta charset="utf-8">
 <title>Previews</title>
-<link rel="stylesheet"
-  href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap">
+<link rel="icon" href="data:,">
 <style>
-  /* Glass dark, like the choice bar (claude/design/glass.css). */
-  html, body { height: 100%; margin: 0; }
-  body { display: flex; flex-direction: column; background: #151515; color: #f2f2f2;
-    font: 14px 'Roboto', system-ui, sans-serif; }
-  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 8px 12px;
-    background: #1c1c1c; border-bottom: 1px solid rgb(255 255 255 / .10); }
-  .tab { display: flex; align-items: center; border-radius: 9999px; color: #868686;
-    transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
-      color 240ms cubic-bezier(0.16, 1, 0.3, 1); }
-  .tab:hover { color: #f2f2f2; background: rgb(255 255 255 / .06); }
-  .tab[aria-selected=true] { background: #f2f2f2; color: #151515; }
-  .tab button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer;
-    padding: 5px 4px 5px 14px; }
-  .tab .x { padding: 5px 12px 5px 6px; opacity: .6; }
-  .tab .x:hover { opacity: 1; }
-  .project { opacity: .65; }
-  main { position: relative; flex: 1; }
-  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
-    background: #151515; }
-  .empty { padding: 24px; color: #868686; }
-  .error { align-self: center; padding: 0 8px; color: #ee343b; }
+  /* Glass tokens (claude/design/glass.css), put here by the server at serve time */
+  /* @glass-tokens */
 </style>
-<nav><span class="error" hidden></span></nav>
-<main><p class="empty">No preview open.</p></main>
+<style>
+  /* Glass, dark: the sidebar floats as Liquid Glass; the previews stay opaque. Component rules
+     below copy glass.css, which is not injected. Rows are concentric with the card (26 - 8). */
+  :root { color-scheme: dark; --side: 250px; --inset: 8px;
+    --r-row: calc(var(--r-card) - var(--inset)); }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { color: var(--label); background: var(--bg); font: 17px/22px var(--font);
+    letter-spacing: -0.026em; -webkit-font-smoothing: antialiased; user-select: none; }
+  button, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+  [hidden] { display: none !important; }
+  .glass { background: var(--glass); border: .5px solid var(--glass-line);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+
+  /* sidebar: lists on top (they scroll), notes and Confirmar pinned at the bottom */
+  aside { position: fixed; z-index: 4; top: var(--inset); left: var(--inset);
+    bottom: var(--inset); width: var(--side); padding: 8px; border-radius: var(--r-card);
+    display: flex; flex-direction: column; gap: 8px; }
+  .lists { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .head { display: block; margin: 6px 0 6px; padding: 0 12px; font: 400 13px/18px var(--font);
+    letter-spacing: -0.006em; color: var(--label2); }
+  .sep { height: .5px; margin: 8px 12px; background: var(--sep); }
+  .hint { margin: 8px 12px 0; font: 400 12px/16px var(--font); letter-spacing: 0;
+    color: var(--label3); }
+  .hint span { white-space: nowrap; }
+
+  /* preview rows: title (wraps), project, discreet × */
+  .row { display: flex; align-items: center; gap: 6px; min-height: 52px;
+    padding: 7px 6px 7px 12px; border-radius: var(--r-row);
+    cursor: default; outline: none; transition: background-color var(--dur) var(--ease-out); }
+  .row + .row, .var + .var { margin-top: 2px; }
+  @media (hover: hover) { .row:hover, .var:hover { background: var(--fill3); } }
+  .row:focus-visible { box-shadow: inset 0 0 0 2px var(--tint); }
+  .row.on, .row.on:hover { background: var(--tint); color: #fff; }
+  .row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .row .name { font-size: 15px; line-height: 20px; letter-spacing: -0.016em; font-weight: 500;
+    overflow-wrap: anywhere; }
+  .row .sub { font-size: 13px; line-height: 18px; letter-spacing: -0.006em;
+    color: var(--label2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .sub:empty { display: none; }
+  .row.on .sub { color: color-mix(in srgb, #fff 75%, transparent); }
+  .row .x { flex: none; display: grid; place-items: center; width: 22px; height: 22px;
+    padding: 0; border: 0; border-radius: 50%; background: none; color: var(--label3);
+    cursor: pointer; transition: background-color var(--dur) var(--ease-out); }
+  .row .x:hover, .row .x:focus-visible { background: var(--fill); color: var(--label2);
+    outline: none; }
+  .row.on .x { color: color-mix(in srgb, #fff 70%, transparent); }
+  .row.on .x:hover { background: color-mix(in srgb, #fff 20%, transparent); color: #fff; }
+  .row .x svg { width: 9px; height: 9px; }
+
+  /* variant rows: key hint, full title (wraps), ✓ in tint on the selected one */
+  .var { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 7px 12px;
+    border-radius: var(--r-row); cursor: default;
+    transition: background-color var(--dur) var(--ease-out); }
+  .var.on, .var.on:hover { background: var(--fill2); }
+  .var .key { flex: none; display: grid; place-items: center; min-width: 20px; height: 20px;
+    padding: 0 5px; border-radius: 6px; background: var(--fill); color: var(--label2);
+    font: 500 12px/16px var(--font); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .var .vname { flex: 1; min-width: 0; font-size: 15px; line-height: 20px;
+    letter-spacing: -0.016em; overflow-wrap: anywhere; }
+  .var.on .vname { font-weight: 600; }
+  .var .check { flex: none; width: 14px; color: var(--tint); font-weight: 600;
+    visibility: hidden; }
+  .var.on .check { visibility: visible; }
+
+  /* bottom: notes (filled, concentric) and Confirmar */
+  .foot { flex: none; display: flex; flex-direction: column; gap: 8px; }
+  textarea { display: block; width: 100%; height: 96px; resize: none; border: 0;
+    outline: none; border-radius: var(--r-row); padding: 10px 12px; background: var(--fill2);
+    color: var(--label); caret-color: var(--tint); font: 15px/20px var(--font);
+    letter-spacing: -0.016em; user-select: text; }
+  textarea::placeholder { color: var(--label3); }
+  @media (max-height: 700px) { textarea { height: 56px; } }
+  textarea:focus-visible { box-shadow: inset 0 0 0 2px var(--tint); }
+  .status { margin: 0 12px; font: 400 13px/18px var(--font); letter-spacing: -0.006em;
+    color: var(--label2); overflow-wrap: anywhere; }
+  .status.bad { color: var(--red); }
+
+  /* buttons (glass.css .btn.primary) */
+  .btn { display: flex; align-items: center; justify-content: center; width: 100%;
+    min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--r-field);
+    font: 400 17px var(--font); letter-spacing: -0.026em; white-space: nowrap;
+    background: var(--fill); color: var(--tint); cursor: pointer;
+    transition: opacity 150ms var(--ease-out), background-color var(--dur) var(--ease-out); }
+  .btn.primary { background: var(--tint); color: #fff; font-weight: 600; }
+  .btn:active { opacity: .7; }
+  .btn:disabled { background: var(--fill3); color: var(--label3); cursor: default; opacity: 1; }
+  .btn:focus-visible { outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--tint) 55%, transparent); }
+
+  /* content: right of the sidebar */
+  main { position: fixed; top: 0; right: 0; bottom: 0;
+    left: calc(var(--side) + 2 * var(--inset)); background: var(--bg); }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    background: var(--bg); }
+  .empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 4px;
+    text-align: center; color: var(--label2); font-size: 15px; letter-spacing: -0.016em; }
+  .empty b { font: 700 22px/28px var(--font); letter-spacing: -0.012em; color: var(--label); }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glass { background: var(--bg-elevated); backdrop-filter: none;
+      -webkit-backdrop-filter: none; border-color: var(--sep); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; }
+  }
+</style>
+<aside class="glass" aria-label="Previews">
+  <div class="lists">
+    <span class="head">Previews</span>
+    <div class="tabsList" role="tablist" aria-label="Previews"></div>
+    <div class="variants" hidden>
+      <div class="sep"></div>
+      <span class="head">Variantes</span>
+      <div class="varList" role="listbox" aria-label="Variantes"></div>
+      <div class="hint"></div>
+    </div>
+  </div>
+  <div class="foot" hidden>
+    <textarea placeholder="Notas" aria-label="Notas"></textarea>
+    <button class="btn primary confirm">Confirmar</button>
+    <div class="status" role="status" hidden></div>
+  </div>
+</aside>
+<main>
+  <div class="empty"><b>Nenhuma preview</b>As previews abertas aparecem aqui.</div>
+</main>
 <script>
 (() => {
-  const strip = document.querySelector('nav');
-  const frames = document.querySelector('main');
-  const empty = document.querySelector('.empty');
-  const error = document.querySelector('.error');
-  let errorTimer;
-  const fail = text => {
-    error.textContent = text;
-    error.hidden = false;
-    clearTimeout(errorTimer);
-    errorTimer = setTimeout(() => { error.hidden = true; }, 4000);
-  };
-  const open = new Map();  // topic -> {tab, frame, since}
+  const $ = s => document.querySelector(s);
+  const side = $('.tabsList');
+  const frames = $('main');
+  const empty = $('.empty');
+  const varBox = $('.variants');
+  const varList = $('.varList');
+  const hint = $('.hint');
+  const foot = $('.foot');
+  const statusEl = $('.status');
+  const confirmBtn = $('.confirm');
+  const notes = $('textarea');
+  const xIcon = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4"'
+    + ' stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
+
+  // topic -> {topic, since, mtime, row, frame, doc, variants, current, notes, busy, sent,
+  // status, bad}; doc and variants come from the iframe once its page loads.
+  const open = new Map();
   let selected = null;
+  const label = v => v.dataset.title || v.dataset.variant;
+  const isField = el => el?.closest?.('input, textarea, select, [contenteditable]');
+  const key = topic => `preview:${topic}`;
+
+  // Values of named form fields outside the hidden variants; checkboxes collect checked values.
+  const fields = doc => {
+    const out = {};
+    for (const el of doc.querySelectorAll('input[name], select[name], textarea[name]')) {
+      if (el.closest('[data-variant][hidden]')) continue;
+      if (el.type === 'checkbox') {
+        (out[el.name] ||= []);
+        if (el.checked) out[el.name].push(el.value === 'on' ? true : el.value);
+      } else if (el.type === 'radio') {
+        if (el.checked) out[el.name] = el.value;
+      } else {
+        out[el.name] = el.value;
+      }
+    }
+    return out;
+  };
+
+  // Redraws the variant list, notes, Confirmar and status for the selected preview.
+  const render = () => {
+    const o = open.get(selected);
+    const vs = o && o.variants.length > 1 ? o.variants : [];
+    const sig = JSON.stringify([selected, vs.map(label)]);
+    if (varList.dataset.sig !== sig) {
+      varList.dataset.sig = sig;
+      varList.replaceChildren(...vs.map((v, i) => {
+        const row = document.createElement('div');
+        row.className = 'var';
+        row.setAttribute('role', 'option');
+        row.innerHTML = '<span class="key"></span><span class="vname"></span>'
+          + '<span class="check" aria-hidden="true">✓</span>';
+        row.querySelector('.key').textContent = i < 9 ? i + 1 : '';
+        row.querySelector('.vname').textContent = label(v);
+        row.onclick = () => show(o, i);
+        return row;
+      }));
+      hint.innerHTML = `<span>1–${Math.min(vs.length, 9)} ou ↑ ↓ para trocar</span> · `
+        + '<span>Enter confirma</span>';
+    }
+    varBox.hidden = !vs.length;
+    [...varList.children].forEach((row, i) => {
+      row.classList.toggle('on', i === o.current);
+      row.setAttribute('aria-selected', i === o.current);
+    });
+    foot.hidden = !o;
+    confirmBtn.disabled = !o?.doc || o.busy || o.sent;
+    statusEl.textContent = o?.status || '';
+    statusEl.hidden = !o?.status;
+    statusEl.classList.toggle('bad', Boolean(o?.bad));
+    if (notes.value !== (o?.notes || '')) notes.value = o?.notes || '';
+  };
+
+  // Shows a status under Confirmar; an error clears itself.
+  const say = (o, status, bad = false) => {
+    Object.assign(o, {status, bad});
+    clearTimeout(o.statusTimer);
+    if (bad) o.statusTimer = setTimeout(() => say(o, ''), 4000);
+    if (o.topic === selected) render();
+  };
+
+  // Shows variant i of a preview and remembers it for the topic.
+  const show = (o, i) => {
+    if (!o.variants.length) return;
+    o.current = (i + o.variants.length) % o.variants.length;
+    o.variants.forEach((v, j) => { v.hidden = j !== o.current; });
+    try { sessionStorage.setItem(key(o.topic), o.variants[o.current].dataset.variant); } catch {}
+    if (o.topic === selected) render();
+  };
+
+  // Outside fields: 1–9 pick a variant, ↑ ↓ move (wrapping), Enter confirms. Enter on a
+  // button, link or preview row keeps its own meaning.
+  const keys = (e, o) => {
+    if (!o || e.altKey || e.ctrlKey || e.metaKey || isField(e.target)) return;
+    const many = o.variants.length > 1;
+    if (many && /^[1-9]$/.test(e.key) && Number(e.key) <= o.variants.length) {
+      e.preventDefault();
+      show(o, Number(e.key) - 1);
+    } else if (many && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      show(o, o.current + (e.key === 'ArrowDown' ? 1 : -1));
+    } else if (e.key === 'Enter' && !e.shiftKey
+        && !e.target?.closest?.('button, a, [role=tab]')) {
+      e.preventDefault();
+      confirm();
+    }
+  };
+
+  // Reads a preview once its page loads: title, variants, keys; restores the saved variant.
+  const loaded = o => {
+    let doc;
+    try { doc = o.frame.contentDocument; } catch { return; }
+    if (!doc) return;
+    o.doc = doc;
+    o.row.querySelector('.name').textContent = doc.title.trim() || o.topic;
+    o.variants = [...doc.querySelectorAll('[data-variant]')];
+    const style = doc.createElement('style');
+    style.textContent = '[data-variant][hidden] { display: none !important; }';
+    (doc.head || doc.documentElement).append(style);
+    doc.addEventListener('keydown', e => keys(e, o));
+    let saved = null;
+    try { saved = sessionStorage.getItem(key(o.topic)); } catch {}
+    o.current = Math.max(o.variants.findIndex(v => v.dataset.variant === saved), 0);
+    show(o, o.current);
+    if (o.topic === selected) render();
+  };
+
+  const reload = o => {
+    o.doc = null;
+    o.variants = [];
+    o.frame.contentWindow.location.reload();
+    if (o.topic === selected) render();
+  };
 
   const select = topic => {
     selected = topic;
     for (const [t, o] of open) {
-      o.tab.setAttribute('aria-selected', t === topic);
+      o.row.classList.toggle('on', t === topic);
+      o.row.setAttribute('aria-selected', t === topic);
       o.frame.hidden = t !== topic;
     }
-    document.title = topic ? `${topic} · Previews` : 'Previews';
+    render();
   };
 
   const add = t => {
-    const tab = document.createElement('div');
-    tab.className = 'tab';
-    const label = document.createElement('button');
-    const name = document.createElement('span');
-    const project = document.createElement('span');
-    project.className = 'project';
-    label.append(name, project);
-    label.onclick = () => select(t.topic);
-    const x = document.createElement('button');
-    x.className = 'x';
-    x.textContent = '×';
-    x.title = 'Close without choosing';
-    x.onclick = () => fetch(`/dismiss/${t.topic}`, {method: 'POST'})
-      .then(r => { if (!r.ok) throw new Error(r.status); })
-      .then(refresh)
-      .catch(e => fail(`Could not close ${t.topic} (${e.message}); try again`));
-    tab.append(label, x);
-    strip.insertBefore(tab, error);
-    const frame = document.createElement('iframe');
-    frame.src = `/${t.topic}.html`;
-    frames.append(frame);
-    return {tab, frame, name, project, since: t.since};
+    const o = {topic: t.topic, since: t.since, mtime: t.mtime, doc: null, variants: [],
+               current: 0, notes: '', busy: false, sent: false, status: '', bad: false};
+    o.row = document.createElement('div');
+    o.row.className = 'row';
+    o.row.setAttribute('role', 'tab');
+    o.row.tabIndex = 0;
+    o.row.innerHTML = '<span class="text"><span class="name"></span><span class="sub"></span>'
+      + `</span><button class="x" aria-label="Fechar sem escolher">${xIcon}</button>`;
+    o.row.querySelector('.name').textContent = t.topic;
+    // A click selects without focusing the row, so Enter still confirms afterwards.
+    o.row.addEventListener('mousedown', e => { if (!e.target.closest('.x')) e.preventDefault(); });
+    o.row.onclick = () => select(t.topic);
+    o.row.onkeydown = e => {
+      if (e.target === o.row && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        select(t.topic);
+      }
+    };
+    o.row.querySelector('.x').onclick = async e => {
+      e.stopPropagation();
+      try {
+        const r = await fetch(`/dismiss/${t.topic}`, {method: 'POST'});
+        if (!r.ok) throw new Error(r.status);
+      } catch (err) {
+        if (open.has(t.topic)) select(t.topic);
+        say(o, `Não deu para fechar (${err.message}); tente de novo`, true);
+      }
+    };
+    o.frame = document.createElement('iframe');
+    o.frame.title = t.topic;
+    o.frame.addEventListener('load', () => loaded(o));
+    o.frame.src = `/${t.topic}.html`;
+    frames.append(o.frame);
+    return o;
   };
 
-  // Reloads a tab at the current version without adding a history entry (see the top).
-  const reload = (topic, o) => o.frame.contentWindow.location.replace(`/${topic}.html`);
-
+  // Matches the rows and iframes to the server's tabs, in opening order.
   const update = async () => {
     const state = await (await fetch('/state', {cache: 'no-store'})).json();
     let pick = null;
-    for (const t of state.tabs) {
+    for (const [i, t] of state.tabs.entries()) {
       let o = open.get(t.topic);
       if (!o) {
         open.set(t.topic, o = add(t));
         pick = t.topic;
-      } else if (o.since !== t.since) {
-        // Shown again: reload it at its current version and select it.
-        reload(t.topic, o);
-        o.since = t.since;
-        pick = t.topic;
+      } else {
+        if (o.since !== t.since) pick = t.topic;  // Shown again: select it.
+        if (t.mtime != null && o.mtime !== t.mtime) reload(o);
+        Object.assign(o, {since: t.since, mtime: t.mtime});
       }
-      o.name.textContent = t.topic;
-      o.project.textContent = t.project ? ` · ${t.project}` : '';
+      o.row.querySelector('.sub').textContent = t.project || '';
+      // Moves a row only when out of order, so focus and clicks survive the poll.
+      if (side.children[i] !== o.row) side.insertBefore(o.row, side.children[i] ?? null);
     }
     const kept = new Set(state.tabs.map(t => t.topic));
     for (const [t, o] of open) {
       if (kept.has(t)) continue;
-      o.tab.remove();
+      o.row.remove();
       o.frame.remove();
       open.delete(t);
     }
-    if (pick) select(pick);
-    else if (!open.has(selected)) select(state.tabs.length ? state.tabs.at(-1).topic : null);
     empty.hidden = open.size > 0;
+    if (pick) select(pick);
+    else if (!open.has(selected)) select(state.tabs.at(-1)?.topic ?? null);
   };
 
-  // Updates run one at a time, so a slow /state never overwrites a newer one.
-  let queue = Promise.resolve();
-  const refresh = () => (queue = queue.then(update).catch(() => {}));
+  // One /state request at a time, every 500 ms.
+  (async () => {
+    for (;;) {
+      try { await update(); } catch {}
+      await new Promise(r => setTimeout(r, 500));
+    }
+  })();
 
-  const events = new EventSource('/events?shell=1');
-  events.onmessage = e => {
-    if (e.data.startsWith('reload ')) {
-      const topic = e.data.slice(7);
-      const o = open.get(topic);
-      if (o) reload(topic, o);
+  notes.addEventListener('input', () => {
+    const o = open.get(selected);
+    if (o) o.notes = notes.value;
+  });
+
+  const confirm = async () => {
+    const o = open.get(selected);
+    if (!o?.doc || o.busy || o.sent) return;
+    const v = o.variants[o.current];
+    const choice = v ? {variant: v.dataset.variant, title: label(v)} : {};
+    Object.assign(choice, {notes: o.notes.trim(), fields: fields(o.doc)});
+    const win = o.frame.contentWindow;
+    try {
+      if (typeof win.previewData === 'function') choice.data = win.previewData(v || null);
+    } catch (err) {
+      say(o, `previewData falhou (${err?.message ?? err}); corrija a página`, true);
       return;
     }
-    // The stream stays open: if Chrome keeps the window, the next tab shows up in it.
-    if (e.data === 'close') window.close();
-    else refresh();
+    o.busy = true;
+    say(o, 'Enviando…');
+    try {
+      const r = await fetch(`/choice/${o.topic}`, {method: 'POST', body: JSON.stringify(choice)});
+      if (!r.ok) throw new Error(r.status);
+      o.sent = true;
+      say(o, 'Enviado');
+    } catch (err) {
+      say(o, `Falhou (${err.message}); tente de novo`, true);
+    }
+    o.busy = false;
+    if (o.topic === selected) render();
   };
+  confirmBtn.onclick = confirm;
+
+  document.addEventListener('keydown', e => keys(e, open.get(selected)));
 })();
 </script>
