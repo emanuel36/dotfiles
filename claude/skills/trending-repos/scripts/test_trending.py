@@ -1,5 +1,6 @@
 """Tests for the enrichment of fetched repositories in trending.py."""
 
+import contextlib
 import io
 import json
 import unittest
@@ -148,6 +149,63 @@ class FetchTest(unittest.TestCase):
         with mock.patch("sys.stdout", out):
             trending.fetch()
         self.assertIn("生成高清短视频", out.getvalue())
+
+
+class RefetchTest(unittest.TestCase):
+    def test_refetch_lists_only_that_day(self):
+        seen = {"b/b": "2026-11-02", "a/a": "2026-11-02", "c/c": "2026-11-03"}
+        with (mock.patch.object(trending, "load_seen", return_value=seen),
+              mock.patch.object(trending, "get", fake_get),
+              contextlib.redirect_stdout(io.StringIO()) as out):
+            trending.refetch("2026-11-02")
+        repos = json.loads(out.getvalue())["repos"]
+        self.assertEqual([r["name"] for r in repos], ["a/a", "b/b"])
+        self.assertEqual((repos[0]["source"], repos[0]["rank"], repos[0]["gained"]),
+                         (None, None, None))
+        self.assertEqual(repos[0]["stars"], 1200)
+
+    def test_refetch_keeps_missing_repo(self):
+        def gone(url, headers=None):
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, io.BytesIO())
+
+        with (mock.patch.object(trending, "load_seen", return_value={"gone/x": "2026-11-02"}),
+              mock.patch.object(trending, "get", gone),
+              contextlib.redirect_stdout(io.StringIO()) as out):
+            trending.refetch("2026-11-02")
+        repo = json.loads(out.getvalue())["repos"][0]
+        self.assertEqual((repo["name"], repo["stars"], repo["readme"]), ("gone/x", None, ""))
+
+    def test_refetch_keeps_blocked_repo(self):
+        def blocked(url, headers=None):
+            body = io.BytesIO(b'{"message": "Repository access blocked"}')
+            raise urllib.error.HTTPError(url, 403, "Forbidden", {}, body)
+
+        with (mock.patch.object(trending, "load_seen", return_value={"dmca/x": "2026-11-10"}),
+              mock.patch.object(trending, "get", blocked),
+              contextlib.redirect_stdout(io.StringIO()) as out):
+            trending.refetch("2026-11-10")
+        repo = json.loads(out.getvalue())["repos"][0]
+        self.assertEqual((repo["name"], repo["stars"], repo["readme"]), ("dmca/x", None, ""))
+
+    def test_refetch_fails_on_secondary_rate_limit(self):
+        def spent(url, headers=None):
+            body = io.BytesIO(b'{"message": "You have exceeded a secondary rate limit."}')
+            raise urllib.error.HTTPError(url, 403, "Forbidden", {}, body)
+
+        with (mock.patch.object(trending, "load_seen", return_value={"a/a": "2026-11-10"}),
+              mock.patch.object(trending, "get", spent),
+              contextlib.redirect_stdout(io.StringIO()),
+              self.assertRaises(SystemExit)):
+            trending.refetch("2026-11-10")
+
+    def test_refetch_fails_on_rate_limit_and_prints_nothing(self):
+        with (mock.patch.object(trending, "load_seen", return_value={"a/a": "2026-11-02"}),
+              mock.patch.object(trending, "get", rate_limited),
+              contextlib.redirect_stdout(io.StringIO()) as out,
+              self.assertRaises(SystemExit) as exit_):
+            trending.refetch("2026-11-02")
+        self.assertNotEqual(exit_.exception.code, 0)
+        self.assertEqual(out.getvalue(), "")
 
 
 if __name__ == "__main__":
