@@ -18,7 +18,8 @@ description: >-
 The user keeps up with new open-source projects, but most trending repos are not worth a
 visit: some READMEs are only in Chinese, others are a few lines with no screenshots. So instead
 of opening every repo, this skill writes one page with a summary of each, and the user opens on
-GitHub only what looks interesting. A repo is listed once and never comes back.
+GitHub only what looks interesting. A repo is listed once and never comes back. Every day is
+kept: one history page has the days in a sidebar, a language filter, favourites and search.
 
 ## Tools
 
@@ -26,11 +27,18 @@ GitHub only what looks interesting. A repo is listed once and never comes back.
   the unseen repos (Trendshift, then GitHub Trending; capped at 30 by `TRENDING_MAX_TABS`),
   each with its GitHub numbers, first README image and up to 8000 characters of README.
   Fetching records nothing.
-- `scripts/render_page.py REPOS_JSON SUMMARIES_JSON` validates the summaries, writes
-  `/tmp/trending-repos/today.html` sorted by stars, opens it in Chrome and only then marks every
-  repo on it as seen. Run again the same day, it adds the new repos to today's page.
-  `render_page.py --open` reopens today's page. Its docstring has the summaries format.
+- `scripts/render_page.py REPOS_JSON SUMMARIES_JSON` validates the summaries, saves today to
+  `~/.dotfiles/trending/<day>.json`, rebuilds `~/.dotfiles/trending/index.html` from every day,
+  opens it at today in Chrome and only then marks every repo on it as seen. Run again the same
+  day, it adds the new repos to today. `--open` opens the page at the newest day, `--rebuild`
+  only rebuilds it, and `--day YYYY-MM-DD REPOS_JSON SUMMARIES_JSON` saves a past day as
+  rebuilt without opening or marking anything. Its docstring has the summaries and day formats.
 - `scripts/trending.py mark-seen owner/repo …` marks repos as seen by hand.
+- `scripts/trending.py refetch YYYY-MM-DD` prints, like `fetch`, the repos first seen on a past
+  day, with today's numbers and README and no source, rank or stars gained that day.
+- `scripts/backfill.sh` rebuilds every past day in the seen list that has no day file: `refetch`,
+  an unattended run of this skill for the summaries, then `render_page.py --day`. Run it with
+  `bash`; its log is `~/.local/state/trending-repos/backfill.log`.
 - `scripts/catch_up.sh` is the session-start hook: once a day it fetches the list and starts an
   unattended run of this skill with it; a day that did not finish is retried at the next session
   start.
@@ -40,7 +48,7 @@ GitHub only what looks interesting. A repo is listed once and never comes back.
 1. **Get the list.** An unattended run finds it already fetched at the path in its prompt.
    Otherwise run `trending.py fetch` (in `~/.claude/skills/trending-repos/scripts/`) and save
    its output to `/tmp/trending-repos/repos.json`. If `repos` is empty, run
-   `render_page.py --open` to reopen today's page; when there is none,
+   `render_page.py --open` to reopen the page; when it says there is no day yet,
    say there is nothing new and stop.
 2. **Summarize every repo.** Read the file (in parts when it is too large for one read) and
    write `/tmp/trending-repos/summaries.json` (or
@@ -69,7 +77,9 @@ In an unattended run nobody is there to answer: ask nothing and finish after ste
 ## Other requests
 
 - **"Já vi esse repo?"**: look the name up in `~/.local/state/trending-repos/seen.json`; it
-  holds the first day each was seen.
+  holds the first day each was seen. The page's search finds it too, with its summary.
 - **More repos than the cap, or fewer**: pass `TRENDING_MAX_TABS=<n>` to `fetch`.
 - **See it again today**: an interactive request runs steps 1-4 at any time; with nothing new,
-  it reopens today's page.
+  it reopens the page.
+- **Backfill run**: a prompt naming a past day and `render_page.py --day` is an unattended
+  backfill; do steps 2 and 3 with the given paths and command, and report in one line.

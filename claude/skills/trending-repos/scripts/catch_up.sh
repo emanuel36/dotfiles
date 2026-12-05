@@ -3,11 +3,12 @@
 #
 # In the background, collects the repositories with trending.py into $workdir/repos.json and
 # hands them to an unattended `claude -p` run of the trending-repos skill, which summarizes them
-# and runs render_page.py to build the page, open it in Chrome and mark the repos as seen. The
-# day only counts as done once render_page.py marks them (it writes $state/last-run), or when no
-# source failed and none had anything new, so a day when the network, Claude or the display was
-# down is retried at the next session start, at most every 30 minutes. Returns at once and prints
-# nothing. The run's log is in $state/run.log.
+# and runs render_page.py to save the day, rebuild the history page in ~/.dotfiles/trending,
+# open it in Chrome and mark the repos as seen. The day only counts as done once render_page.py
+# marks them (it writes $state/last-run), or when no source failed and none had anything new, so
+# a day when the network, Claude or the display was down is retried at the next session start,
+# at most every 30 minutes. Returns at once and prints nothing. The run's log is in
+# $state/run.log.
 #
 # TRENDING_DRY_RUN=1 runs in the foreground and prints the command instead of starting it.
 set -euo pipefail
