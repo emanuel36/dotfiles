@@ -7,46 +7,103 @@
 <style>
 /*__GLASS__*/
 
-/* page layout */
-h1 { font-size: 30px; }
-.sub { color: var(--muted); margin-bottom: 28px; font: 500 13px var(--mono); }
-.meta { color: var(--muted); font-size: 12.5px; }
-.thumb {
-  background: var(--card); border: 1px solid var(--line2); border-radius: var(--r);
-  display: flex; align-items: center; justify-content: center;
-  color: var(--muted); font-size: 11px; text-align: center;
+/* iOS list screen: large title, segmented filter, inset grouped list of repos */
+[hidden] { display: none !important; }
+.wrap { max-width: 940px; padding-top: 72px; }
+.tabs { margin: 14px 0 6px; }
+
+/* floating layer: scroll-edge fade and the inline title */
+.bar {
+  position: fixed; z-index: 10; inset: 0 0 auto; pointer-events: none;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 0;
 }
-img.thumb { display: block; width: 100%; object-fit: cover; }
-.cols { display: grid; grid-template-columns: 36px 64px 1fr 100px 110px 120px; gap: 14px;
-        align-items: center; }
-.head { padding: 0 21px 8px; font: 500 12px var(--mono); color: var(--muted); }
-details.card { margin-bottom: 10px; transition: border-color .15s; }
-details.card:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--line2)); }
-summary { list-style: none; padding: 12px 20px; }
-summary::-webkit-details-marker { display: none; }
-summary b a { color: var(--fg); font-weight: 600; }
-summary .rank { font: 600 13px var(--mono); color: var(--muted); }
-summary .thumb { width: 64px; height: 40px; }
-.more { padding: 16px 20px 20px 134px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.more .thumb { height: 170px; }
-.more p { margin: 10px 0; }
-dl { margin: 8px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px;
-     font-size: 14px; }
-dt { color: var(--muted); } dd { margin: 0; }
-.src { font: 500 12px var(--mono); color: var(--muted); }
-@media (max-width: 800px) {
-  .cols { grid-template-columns: 28px 1fr 90px; }
-  .cols > :nth-child(2), .cols > :nth-child(5), .cols > :nth-child(6) { display: none; }
-  .more { padding-left: 20px; grid-template-columns: 1fr; }
+.bar::before {
+  content: ""; position: absolute; inset: 0 0 -32px; z-index: -1;
+  background: linear-gradient(color-mix(in srgb, var(--bg) 88%, transparent), transparent);
+}
+.bar-in { position: relative; max-width: 884px; margin: 0 auto; display: flex;
+  align-items: center; justify-content: flex-end; min-height: 34px; }
+.bar .ttl { position: absolute; left: 50%; translate: -50% -4px; opacity: 0;
+  font: 600 17px/22px var(--font); transition: opacity var(--dur) var(--ease-out),
+  translate var(--dur) var(--ease-out); }
+.bar.scrolled .ttl { opacity: 1; translate: -50% 0; }
+.btn svg { width: 15px; height: 15px; flex: none; }
+
+/* each repo is a one-row list; closed neighbours join into one grouped surface and an open
+   repo splits off as its own card */
+.list.repo { background: var(--card); border-radius: 0; margin: 0; overflow: clip;
+  transition: margin var(--dur) var(--ease-out), border-radius var(--dur) var(--ease-out); }
+.list.repo:is(.first, .after-open) { border-top-left-radius: var(--r-card);
+  border-top-right-radius: var(--r-card); }
+.list.repo:is(.last, .before-open) { border-bottom-left-radius: var(--r-card);
+  border-bottom-right-radius: var(--r-card); }
+.list.repo[open] { border-radius: var(--r-card); margin: 14px 0; }
+.list.repo.first[open] { margin-top: 0; }
+.list.repo.last[open] { margin-bottom: 0; }
+.list.repo:is([open], .last, .before-open) > .row::after { display: none; }
+
+.list.repo > .row { --inset: 118px; min-height: 84px; padding-block: 12px; font-weight: 400; }
+.list.repo > .row::-webkit-details-marker { display: none; }
+.list.repo > .row:active { background: var(--gray4); }
+@media (hover: hover) { .list.repo > .row:hover { background: var(--fill3); } }
+.rank { width: 18px; flex: none; text-align: center; font-size: 15px; color: var(--label2);
+  font-variant-numeric: tabular-nums; }
+.thumb { width: 60px; height: 60px; flex: none; border-radius: 22.5%; object-fit: cover;
+  background: var(--surface); box-shadow: inset 0 0 0 .5px var(--sep); }
+.thumb.none { display: grid; place-items: center; color: var(--label2); background: var(--fill2); }
+.thumb.none svg { width: 28px; height: 28px; }
+.repo .name { color: var(--label); }
+.repo .name span { color: var(--label2); }
+.repo > .row .sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; }
+.repo > .row > .value { display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  min-width: 64px; }
+.repo > .row > .value small { font-size: 13px; line-height: 18px; }
+/* star.fill, drawn locally until glass.css ships --sym-star */
+.star { --star: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' \
+viewBox='0 0 24 24'><path d='M12 2.6l2.75 6.05 6.6.72-4.92 4.46 1.37 6.5L12 17.02l-5.8 3.31 \
+1.37-6.5-4.92-4.46 6.6-.72z' stroke='black' stroke-width='1.2' stroke-linejoin='round'/></svg>");
+  display: inline-block; width: .82em; height: .82em; margin-right: .22em;
+  vertical-align: -.06em; background: var(--label2);
+  -webkit-mask: var(--sym-star, var(--star)) center / contain no-repeat;
+  mask: var(--sym-star, var(--star)) center / contain no-repeat; }
+/* expands in place: a tint disclosure chevron that turns down when open (outline group) */
+.list.repo > .row > .chev { background: var(--tint); width: 9px; height: 14px; margin-left: 6px;
+  transition: rotate var(--dur) var(--ease-out); }
+.list.repo[open] > .row > .chev { rotate: 90deg; }
+.list.repo[open] > .row { min-height: 72px; }
+.list.repo[open] > .row .sub { display: none; }
+
+/* expanded detail */
+.list.repo::details-content {
+  height: 0; overflow: clip;
+  transition: height var(--dur) var(--ease-out), content-visibility var(--dur) allow-discrete;
+}
+.list.repo[open]::details-content { height: auto; }
+.detail { padding: 0 16px 16px 118px; }
+.what { margin: 0; font-size: 15px; line-height: 22px; }
+.facts { margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--label2); }
+.facts b { font-weight: 400; color: var(--label3); margin: 0 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.btn.home { max-width: 100%; overflow: hidden; }
+.btn.home span { overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 760px) {
+  .detail { padding-left: 88px; }
+  .rank { display: none; }
+  .list.repo > .row { --inset: 88px; }
 }
 </style>
 </head>
 <body>
+<header class="bar" id="nav"><div class="bar-in">
+  <span class="ttl">Em alta hoje</span>
+</div></header>
 <main class="wrap">
-  <h1 id="title"></h1>
-  <div class="sub" id="sub"></div>
-  <div class="cols head"><span>#</span><span></span><span>Repositório</span>
-    <span>Estrelas</span><span>Cresceu</span><span>Origem</span></div>
+  <div class="eyebrow" id="when"></div>
+  <h1 id="title">Em alta hoje</h1>
+  <div class="tabs" id="filter" role="tablist"></div>
+  <span class="section-header" id="counts"></span>
   <div id="list"></div>
 </main>
 <script>
@@ -56,68 +113,124 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const short = (n) => n == null ? "—"
   : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
-const day = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "—";
+const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
 const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : null;
 // Show HN and Novo no GitHub were dropped as sources, but today's page may still hold them.
 const SOURCE = {trendshift: "Trendshift", github: "GitHub Trending", show_hn: "Show HN",
                 new: "Novo no GitHub"};
 
-const growth = (r) => r.gained == null ? "—" : `+${short(r.gained)} hoje`;
-const sourceLabel = (r) => (SOURCE[r.source] || r.source) + (r.rank == null ? "" : ` #${r.rank}`);
+const SVG = {
+  out: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"'
+    + ' stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5L7 9"/>'
+    + '<path d="M11.5 9.5v3a1 1 0 01-1 1h-7a1 1 0 01-1-1v-7a1 1 0 011-1h3"/></svg>',
+  repo: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A2.5 2.5 0 014.5 0h8.75'
+    + 'a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 010-1.5h1.75v-2h-8a1 1 0 00-.714'
+    + ' 1.7.75.75 0 11-1.072 1.05A2.495 2.495 0 012 11.5zm10.5-1h-8a1 1 0 00-1 1v6.708A2.486 2.486'
+    + ' 0 014.5 9h8zM5 12.25a.25.25 0 01.25-.25h3.5a.25.25 0 01.25.25v3.25a.25.25 0 01-.4.2l-1.45'
+    + '-1.087a.25.25 0 00-.3 0L5.4 15.7a.25.25 0 01-.4-.2z"/></svg>',
+  globe: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"'
+    + ' stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2 2.2'
+    + ' 2 10.2 0 12.4M8 1.8c-2 2.2-2 10.2 0 12.4"/></svg>',
+};
+
+const growth = (r) => r.gained == null ? "" : `+${short(r.gained)} hoje`;
+const ago = (iso) => {
+  if (!iso) return null;
+  const d = Math.round((Date.now() - new Date(iso)) / 864e5);
+  const m = Math.floor(d / 30), y = Math.floor(d / 365);
+  return d <= 0 ? "hoje" : d === 1 ? "ontem" : d < 30 ? `há ${d} dias`
+    : y < 1 ? (m === 1 ? "há 1 mês" : `há ${Math.min(m, 11)} meses`)
+    : y === 1 ? "há 1 ano" : `há ${y} anos`;
+};
+
+const NO_THUMB = `<span class="thumb none" aria-hidden="true">${SVG.repo}</span>`;
 
 function thumb(r) {
   const url = safeUrl(r.image);
   // An <img> attribute, unlike a CSS url(), takes the URL as it is, safely escaped.
-  return url ? `<img class="thumb" src="${esc(url)}" alt="" loading="lazy">`
-    : `<div class="thumb">sem imagens</div>`;
-}
-
-function tags(r) {
-  const s = r.summary;
-  return `<span class="badge" style="--c:var(--info)">${esc(sourceLabel(r))}</span>`
-    + (s && s.translated_from
-      ? `<span class="badge" style="--c:var(--warn)">README em ${esc(s.translated_from)}`
-        + ` · traduzido</span>` : "")
-    + (r.image ? "" : `<span class="badge" style="--c:var(--bad)">sem imagens</span>`)
-    + (s ? `<span class="badge" style="--c:var(--violet)">${esc(s.maturity)}</span>` : "");
+  return url ? `<img class="thumb" src="${esc(url)}" alt="" loading="lazy"`
+    + ` onerror="this.outerHTML=this.dataset.none" data-none="${esc(NO_THUMB)}">` : NO_THUMB;
 }
 
 function row(r, i) {
   const s = r.summary;
   const what = s ? s.what : (r.description || "Sem resumo.");
   const first = what.match(/^.*?[.!?](\s|$)/)?.[0] || what;
-  const link = `<a href="https://github.com/${esc(r.name)}" target="_blank" rel="noopener">`
-    + `${esc(r.name)}</a>`;
+  const [owner, repo] = r.name.includes("/") ? r.name.split("/") : ["", r.name];
+  const gh = `https://github.com/${esc(r.name)}`;
   const home = safeUrl(r.homepage);
-  const meta = [r.language, r.license, `criado ${day(r.created)}`,
-                `último commit ${day(r.pushed)}`, `${short(r.forks)} forks`,
-                `${short(r.issues)} issues`].filter(Boolean).map(esc).join(" · ");
-  const facts = s ? `<dl><dt>Para quem</dt><dd>${esc(s.who)}</dd>`
-    + (s.alternatives ? `<dt>Alternativas</dt><dd>${esc(s.alternatives)}</dd>` : "")
-    + `</dl>` : "";
-  return `<details class="card"${i ? "" : " open"}><summary class="cols">
+  const facts = [r.language, r.license, s && s.maturity, r.pushed && `commit ${ago(r.pushed)}`]
+    .filter(Boolean).map(esc).join("<b>·</b>");
+  return `<details class="list grouped repo" data-source="${esc(r.source)}">
+    <summary class="row">
       <span class="rank">${i + 1}</span>${thumb(r)}
-      <span><b>${link}</b><br><span class="meta">${esc(first)}</span></span>
-      <span><span class="badge" style="--c:var(--warn)">★ ${short(r.stars)}</span></span>
-      <span><span class="badge" style="--c:var(--ok)">${esc(growth(r))}</span></span>
-      <span class="src">${esc(SOURCE[r.source] || "")}</span>
-    </summary><div class="more">
-      <div><div class="badges">${tags(r)}</div><p>${esc(what)}</p>${facts}
-        ${home ? `<p><a href="${esc(home)}" target="_blank" rel="noopener">${esc(home)}</a></p>`
-          : ""}</div>
-      <div>${thumb(r)}<div class="meta" style="margin-top:8px">${meta}</div></div>
-    </div></details>`;
+      <span class="title"><a class="name" href="${gh}" target="_blank" rel="noopener">`
+        + `${owner ? `<span>${esc(owner)}/</span>` : ""}${esc(repo)}</a>
+        <span class="sub">${esc(first)}</span></span>
+      <span class="value"><span><i class="star" aria-label="estrelas"></i>${short(r.stars)}</span>`
+        + `${growth(r) ? `<small>${esc(growth(r))}</small>` : ""}</span>
+      <span class="chev"></span>
+    </summary>
+    <div class="detail"><p class="what">${esc(what)}</p>
+      ${facts ? `<div class="facts">${facts}</div>` : ""}
+      <div class="actions">
+        <a class="btn primary small" href="${gh}" target="_blank" rel="noopener">${SVG.out}`
+          + `Abrir no GitHub</a>
+        ${home ? `<a class="btn small home" href="${esc(home)}" target="_blank" rel="noopener">`
+          + `${SVG.globe}<span>${esc(home.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}`
+          + `</span></a>` : ""}
+      </div></div></details>`;
 }
 
 const date = new Date(PAGE.date + "T12:00:00");
-document.getElementById("title").textContent = "Em alta hoje · "
-  + date.toLocaleDateString("pt-BR", {day: "numeric", month: "long"});
+const when = date.toLocaleDateString("pt-BR", {weekday: "long", day: "numeric", month: "long"});
 const counts = {};
 PAGE.repos.forEach((r) => counts[r.source] = (counts[r.source] || 0) + 1);
-document.getElementById("sub").textContent = [`${PAGE.repos.length} repositórios`,
-  ...Object.keys(SOURCE).filter((k) => counts[k]).map((k) => `${counts[k]} ${SOURCE[k]}`)]
-  .join(" · ");
-document.getElementById("list").innerHTML = PAGE.repos.map(row).join("");
+const sources = Object.keys(counts).sort((a, b) =>
+  (Object.keys(SOURCE).indexOf(a) + 1 || 99) - (Object.keys(SOURCE).indexOf(b) + 1 || 99));
+document.getElementById("when").textContent = cap(when);
+document.getElementById("counts").textContent = [`${PAGE.repos.length} repositórios`,
+  ...sources.map((k) => `${counts[k]} ${SOURCE[k] || k}`)].join(" · ");
+
+const list = document.getElementById("list");
+list.innerHTML = PAGE.repos.map(row).join("");
+const items = [...list.querySelectorAll("details.repo")];
+
+// Rounds the cells around each open repo, so the open one reads as its own card.
+function shape() {
+  const shown = items.filter((d) => !d.hidden);
+  items.forEach((d) => d.classList.remove("first", "last", "before-open", "after-open"));
+  shown.forEach((d, i) => {
+    d.classList.toggle("first", i === 0);
+    d.classList.toggle("last", i === shown.length - 1);
+    d.classList.toggle("before-open", !d.open && !!shown[i + 1]?.open);
+    d.classList.toggle("after-open", !d.open && !!shown[i - 1]?.open);
+  });
+}
+items.forEach((d) => d.addEventListener("toggle", shape));
+
+// The segmented control filters by source; hidden only when there is one source.
+const filter = document.getElementById("filter");
+if (sources.length > 1) {
+  filter.innerHTML = [["", "Todos"], ...sources.map((k) => [k, SOURCE[k] || k])]
+    .map(([k, label], i) => `<button type="button" role="tab" data-k="${esc(k)}"`
+      + ` aria-selected="${i === 0}">${esc(label)}</button>`).join("");
+  filter.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    filter.querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", x === b));
+    items.forEach((d) => d.hidden = !!b.dataset.k && d.dataset.source !== b.dataset.k);
+    shape();
+  });
+} else {
+  filter.hidden = true;
+}
+
+// The inline title in the bar appears once the large title scrolls away.
+new IntersectionObserver(([e]) => document.getElementById("nav").classList
+  .toggle("scrolled", !e.isIntersecting), {rootMargin: "-60px 0px 0px 0px"})
+  .observe(document.getElementById("title"));
+shape();
 </script>
 </body>
 </html>
